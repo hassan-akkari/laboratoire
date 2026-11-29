@@ -212,6 +212,72 @@ expect(formatPrice({ priceModel:"quote", priceFromMinor:null, priceToMinor:null,
 
 ---
 
+## Amendment 2026-11-29 — auth lives in `packages/auth` (spec §9)
+
+Tasks 4 and 5 below are **superseded where they conflict with this block**. Everything else in them (configuration values, tests, flows, manual verification, the stop-gate) still applies.
+
+New package `packages/auth`, name `@laboratoire/auth`, `private`, version `0.1.0`, source-only (`"exports": { ".": "./src/index.ts", "./client": "./src/client.ts", "./schema": "./src/schema.ts" }`), scripts `lint typecheck test`, peer dependencies `better-auth`, `@better-auth/passkey`, `drizzle-orm`, `resend`. `apps/marketplace/next.config.ts` adds `transpilePackages: ["@laboratoire/auth"]`; `apps/marketplace/package.json` adds `"@laboratoire/auth": "workspace:*"`. Root `eslint.config.mjs` covers the package. No `next/*` import in the package; no `server-only` in any file `lib/auth.ts` loads.
+
+```
+packages/auth/src/
+  index.ts            re-exports the server surface
+  email.ts            normalizeEmail
+  safe-next.ts        safeNext            (moved with `git mv` from apps/marketplace/lib/safe-next.ts, tests too)
+  throttle.ts         throttleDecision (pure) · type ThrottleStore · createDrizzleThrottleStore(db, table)
+  schema.ts           authThrottle pgTable (key text pk, count int, window_start timestamptz) — the app re-exports it from its own schema so its migrations create it
+  mailer.ts           type Mailer · createResendMailer({ apiKey, from, appName }) · createConsoleMailer()
+  session.ts          AuthMethod · AppSession · isPlatformAdmin
+  create-auth.ts      createAuth(options)
+  client.ts           createAppAuthClient()
+```
+
+Interfaces (replace the ones listed under Tasks 4 and 5 for these names):
+
+```ts
+// @laboratoire/auth
+export function normalizeEmail(raw: string): string;
+export function safeNext(next: string | null | undefined): string;
+export type Mailer = { sendSignInCode(to: string, code: string): Promise<void> };
+export function createResendMailer(o: { apiKey: string; from: string; appName: string }): Mailer;
+export function createConsoleMailer(): Mailer;                       // logs the code; throws if NODE_ENV === "production"
+export type ThrottleResult = { allowed: boolean; retryAfterSec: number };
+export function throttleDecision(row: { count: number; windowStart: Date } | null, limit: number, windowSec: number, now: Date): ThrottleResult & { next: { count: number; windowStart: Date } };
+export type ThrottleStore = { checkAndCount(key: string, limit: number, windowSec: number, now?: Date): Promise<ThrottleResult> };
+export function createDrizzleThrottleStore(db: unknown, table: typeof authThrottle): ThrottleStore;
+export type AuthMethod = "email_otp" | "passkey";
+export type AppSession = { user: { id: string; email: string; role: "user" | "admin" }; session: { id: string; authMethod: AuthMethod } };
+export function isPlatformAdmin(s: AppSession | null): boolean;      // role admin AND authMethod passkey
+export type CreateAuthOptions = {
+  db: unknown; schema: Record<string, unknown>;                       // the app's Drizzle instance and auth tables
+  baseURL: string; secret: string; rpID: string; rpName: string;
+  mailer: Mailer; throttle: ThrottleStore;
+  defer?: (fn: () => Promise<void>) => void;                          // the app passes next/server `after`; default runs inline
+  limits?: { sendsPer15Min?: number; verifiesPer15Min?: number };     // defaults 5 and 10
+};
+export function createAuth(o: CreateAuthOptions): ReturnType<typeof betterAuth>;
+// @laboratoire/auth/client
+export function createAppAuthClient(): ReturnType<typeof createAuthClient>;
+```
+
+Where things land now:
+
+| Was (Tasks 4/5) | Now |
+|---|---|
+| `apps/marketplace/lib/email.ts` (`normalizeEmail`, `sendSignInCode`) | package `email.ts` + `mailer.ts`; no `lib/email.ts` in the app |
+| `apps/marketplace/lib/throttle.ts` + test | package `throttle.ts` (pure decision unit-tested in the package); the PGlite test of `createDrizzleThrottleStore` stays in `apps/marketplace/lib/throttle.test.ts` because the app owns the migration and the harness |
+| `apps/marketplace/lib/auth.ts` (full config) | ~20 lines: builds mailer (Resend if `RESEND_API_KEY`, else console), throttle store and calls `createAuth`; exports `auth` so the CLI can load it |
+| `apps/marketplace/lib/auth-client.ts` | one line: `export const authClient = createAppAuthClient()` |
+| `isPlatformAdmin`, `AppSession`, `AuthMethod` in `lib/authz-core.ts` / `lib/auth.ts` | package `session.ts`; `lib/authz-core.ts` keeps only `ROLE_RANK`, `hasRole`, `resolveVendorCtx` and the ctx/`Result` types |
+| `apps/marketplace/lib/safe-next.ts` (Task 3) | moved into the package; the app imports it from `@laboratoire/auth` |
+
+Tests that move with the code: `normalizeEmail`, `safeNext`, `throttleDecision` (boundaries 5th vs 6th call, window expiry, independent keys via the store test), `isPlatformAdmin` (the four cases in Task 5), mailer (console adapter logs the code in development and throws in production; Resend adapter is constructed with the given key and never logs the code). `pnpm -F @laboratoire/auth test` joins the per-task gate for Tasks 4 and 5.
+
+Task 4 Step 1 (spike) gains one check, done first: **(d)** the Better Auth CLI can generate the schema from `apps/marketplace/lib/auth.ts` when the instance is built by `createAuth` imported from the workspace package. If it cannot, fall back to keeping `create-auth.ts` inside the app (everything else stays in the package) and record it in the report.
+
+Task 12 gains two steps: add `packages/auth/README.md` (what it is, the options, how a second app wires it, the `0.x` warning, what it does not do) and run the vault checklist `jobs/Security-Checklist.md` against the marketplace, recording each item as pass / gap / not applicable in the app README.
+
+---
+
 ### Task 4: Passwordless authentication
 
 **Requires the human prerequisite (Neon).**

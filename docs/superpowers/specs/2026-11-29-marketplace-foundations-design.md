@@ -295,3 +295,38 @@ Minimum bar:
 6. Search: geo, then "projects, not products" intent bundles.
 7. Growth: programmatic SEO pages (service × city), vendor referral, founding-vendor programme, vendor share links.
 8. More listing kinds: products, rentals, digital.
+
+## 9. Amendment 2026-11-29 — reusable auth package
+
+Hassan asked for the security pieces to be reusable in other projects (2026-11-29). Stress-tested with the `entp` skill; verdict **descope**: a shared package, but a thin one.
+
+**What moves into `packages/auth` (`@laboratoire/auth`)** — only what is identical for any app:
+- Pure primitives: `normalizeEmail`, `safeNext`, the throttle decision.
+- A `createAuth(options)` factory that returns the configured Better Auth instance (email code + passkeys, password login disabled, hashed codes, uuid ids, database rate limit, `role` and `authMethod` fields, per-email throttle, deferred email send). Everything app-specific is an option: database instance, mailer, throttle store, base URL, secret, relying-party id and name.
+- Ports (interfaces) with default adapters: `Mailer` (Resend adapter, console adapter for development) and `ThrottleStore` (Drizzle adapter over a table definition the package exports).
+- Session types and the platform-admin rule: `AppSession`, `AuthMethod`, `isPlatformAdmin` (role admin **and** passkey session).
+- The client factory with the matching plugins.
+
+**What stays in `apps/marketplace`** — anything that knows the marketplace:
+- `lib/auth.ts`: a few lines that call `createAuth` with this app's database and env. It stays loadable by the Better Auth CLI.
+- The generated auth schema and all migrations (each app owns its database).
+- Vendor roles and membership (`resolveVendorCtx`, `hasRole`, the context types), the Next.js wrappers with redirects (`lib/authz.ts`), `proxy.ts`, and every page.
+
+**Rules for the package**
+- Source-only: `exports` point at `src/*.ts` and apps consume it through `transpilePackages`. No `dist` build step (avoids the `@laboratoire/ui` dist gotcha).
+- No imports from `next/*` except `after` behind an injectable `defer` option, no `server-only` in files the CLI must load, no knowledge of vendors, listings or locales.
+- `better-auth`, `@better-auth/passkey`, `drizzle-orm` and `resend` are peer dependencies; one version in the lockfile.
+- Version `0.x`: with one consumer the interface will change. It is documented as such.
+
+**What this does not do**
+- It does not make the package installable outside this monorepo (for example in the separate `job-seeker-ai` repo). That needs publishing to a registry, a later decision.
+- It does not migrate Bookable or `web-next`. Standing rule in `docs/PROJECT_BRAIN.md` ("no new auth package until the existing copies are compared, realigned and test-covered") is amended, not ignored: this package is a new stack with no code from the old copies; the old copies move onto it only after the marketplace has run on it and after that comparison.
+- Bookable's hand-written email code login (`feat/bookable-email-code-login`) stays local to Bookable as a stopgap.
+
+**Checklist:** a reusable pre-launch security checklist based on OWASP ASVS lives in the vault at `jobs/Security-Checklist.md`. Task 12's final gate runs it for the marketplace.
+
+**Risky assumptions (from the stress test)**
+1. A factory can satisfy the Better Auth CLI, which wants a concrete exported instance. Mitigation: the app's `lib/auth.ts` exports the instance; verified in the Task 4 spike before anything else is built.
+2. The second consumer will want what the first one wanted. Unknown until it exists; hence `0.x` and a small surface.
+3. Stamping `authMethod` works the same from inside a package. Same stop-gate as before: if it cannot be done reliably, stop and report.
+
