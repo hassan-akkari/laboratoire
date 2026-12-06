@@ -84,6 +84,7 @@ export default [
       "apps/control-centre/**/*.{ts,tsx}",
       "apps/lab/**/*.{ts,tsx}",
       "packages/ui/**/*.{ts,tsx}",
+      "packages/auth/**/*.{ts,tsx}",
     ],
     languageOptions: {
       parserOptions: {
@@ -98,6 +99,7 @@ export default [
           "apps/lab/tsconfig.app.json",
           "apps/lab/tsconfig.node.json",
           "packages/ui/tsconfig.json",
+          "packages/auth/tsconfig.json",
         ],
         tsconfigRootDir: __dirname,
       },

@@ -26,6 +26,13 @@ export type CreateAuthOptions = {
 
 const WINDOW_15_MIN = 15 * 60;
 
+/** Endpoints that create and email a code; each answers `{ success: true }` in 1.7.29. */
+const SEND_PATHS = new Set([
+  "/email-otp/send-verification-otp",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+]);
+
 /** Endpoints that check an email code. */
 const VERIFY_PATHS = new Set([
   "/sign-in/email-otp",
@@ -106,6 +113,15 @@ export function createAuth(o: CreateAuthOptions) {
         const email =
           typeof body?.email === "string" ? normalizeEmail(body.email) : undefined;
 
+        // Send cap, checked before the plugin runs: the plugin stores a new code
+        // before it calls sendVerificationOTP, so capping there would replace the
+        // code the user already has. A throttled request gets the endpoints' own
+        // response ({ success: true }) and no code is created.
+        if (email && SEND_PATHS.has(ctx.path)) {
+          const r = await o.throttle.checkAndCount(`send:${email}`, sendsPer15Min, WINDOW_15_MIN);
+          if (!r.allowed) return ctx.json({ success: true });
+        }
+
         if (email && VERIFY_PATHS.has(ctx.path)) {
           const r = await o.throttle.checkAndCount(
             `verify:${email}`,
@@ -155,11 +171,8 @@ export function createAuth(o: CreateAuthOptions) {
         expiresIn: 300,
         allowedAttempts: 3,
         storeOTP: "hashed",
+        // The per-email send cap runs earlier, in hooks.before (see SEND_PATHS).
         async sendVerificationOTP({ email, otp }, ctx) {
-          const key = `send:${normalizeEmail(email)}`;
-          const r = await o.throttle.checkAndCount(key, sendsPer15Min, WINDOW_15_MIN);
-          // Throttled: send nothing, but the response stays the same as an allowed send.
-          if (!r.allowed) return;
           defer(async () => {
             try {
               await o.mailer.sendSignInCode(email, otp);

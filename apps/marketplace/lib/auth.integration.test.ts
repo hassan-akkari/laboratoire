@@ -117,11 +117,34 @@ describe("email-code sign-in", () => {
     const responses = [];
     for (let i = 0; i < 6; i++) {
       const res = await sendCode(email);
-      responses.push({ status: res.status, body: await res.text() });
+      responses.push({
+        status: res.status,
+        contentType: res.headers.get("content-type"),
+        body: await res.text(),
+      });
     }
     expect(sent).toHaveLength(5);
     expect(responses[5]).toEqual(responses[0]);
-    expect(responses[0]).toEqual({ status: 200, body: JSON.stringify({ success: true }) });
+    expect(responses[0]).toMatchObject({ status: 200, body: JSON.stringify({ success: true }) });
+  });
+
+  it("keeps the last emailed code valid when a send is throttled", async () => {
+    const email = "keep-code@example.com";
+    for (let i = 0; i < 5; i++) await sendCode(email);
+    const fifthCode = sent.at(-1)!.code;
+    const verificationRow = async () =>
+      (await db.select().from(schema.verification)).find((r) =>
+        r.identifier.includes(email),
+      );
+    const before = await verificationRow();
+
+    const sixth = await sendCode(email);
+    expect(sixth.status).toBe(200);
+    expect(sent).toHaveLength(5);
+    expect(await verificationRow()).toEqual(before);
+
+    const signedIn = await auth.api.signInEmailOTP({ body: { email, otp: fifthCode } });
+    expect(signedIn.user.email).toBe(email);
   });
 
   it("blocks verification after 10 attempts for one email", async () => {
