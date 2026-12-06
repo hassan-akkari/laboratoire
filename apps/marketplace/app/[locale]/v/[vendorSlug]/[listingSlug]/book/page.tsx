@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -52,7 +51,6 @@ export default async function BookPage({
         <BookingForm
           locale={locale}
           listingId={listing.id}
-          initialKey={randomUUID()}
           minDate={todayInZone(new Date(), timezone)}
           timezone={timezone}
         />

@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import type { BuyerCtx, Result, VendorCtx } from "@/lib/authz-core";
 import { hasRole } from "@/lib/authz-core";
 import type { Db } from "@/lib/db/client";
@@ -20,6 +21,10 @@ const NOT_ALLOWED = { ok: false, error: "You are not allowed to do that." } as c
 const CHANGED = {
   ok: false,
   error: "This booking changed or cannot make that move. Reload and try again.",
+} as const;
+const KEY_REUSED = {
+  ok: false,
+  error: "This form was already used. Reload the page and try again.",
 } as const;
 const PAST_DATE = {
   ok: false,
@@ -93,11 +98,24 @@ export async function createBooking(
       // A failed statement aborts the transaction, so look the row up after it.
       // Scoped to this buyer: another buyer's booking id is never returned.
       const [existing] = await db
-        .select({ id: bookings.id })
+        .select({
+          id: bookings.id,
+          listingId: bookings.listingId,
+          preferredDate: bookings.preferredDate,
+          preferredTime: bookings.preferredTime,
+        })
         .from(bookings)
         .where(and(eq(bookings.buyerId, ctx.userId), eq(bookings.idempotencyKey, d.idempotencyKey)))
         .limit(1);
-      if (existing) return { ok: true, data: { bookingId: existing.id } };
+      if (existing) {
+        // A true retry repeats the same request. A reused key with different
+        // content (e.g. a cached form) must not silently drop the new request.
+        const sameRequest =
+          existing.listingId === d.listingId &&
+          existing.preferredDate === d.preferredDate &&
+          (existing.preferredTime?.slice(0, 5) ?? null) === (d.preferredTime ?? null);
+        return sameRequest ? { ok: true, data: { bookingId: existing.id } } : KEY_REUSED;
+      }
       return CHANGED;
     }
     throw e;
@@ -112,6 +130,7 @@ async function guardedMove(
   to: BookingStatus,
   actor: "vendor" | "buyer",
 ): Promise<Result> {
+  if (!z.uuid().safeParse(bookingId).success) return CHANGED;
   const owner =
     "vendorId" in scope
       ? eq(bookings.vendorId, scope.vendorId)

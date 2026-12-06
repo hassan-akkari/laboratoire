@@ -13,7 +13,7 @@ import type { FormState } from "./types";
 // Each action re-checks the caller on the server. Buyer and vendor ids come
 // from the session; the form only carries the booking id and the chosen move.
 
-export const BOOKING_FIELDS = ["preferredDate", "preferredTime", "notes", "contactPhone"] as const;
+const BOOKING_FIELDS = ["preferredDate", "preferredTime", "notes", "contactPhone"] as const;
 
 function text(fd: FormData, key: string): string {
   const v = fd.get(key);

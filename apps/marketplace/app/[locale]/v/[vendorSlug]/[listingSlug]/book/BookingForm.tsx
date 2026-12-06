@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,23 +8,29 @@ import { Textarea } from "@/components/ui/textarea";
 import { createBookingAction } from "@/features/bookings/actions";
 import { formKey, type ListingFormState as FormState } from "@/features/listings/formState";
 
+function newKeyStore() {
+  const key = crypto.randomUUID();
+  return { subscribe: () => () => {}, get: () => key };
+}
+
 export function BookingForm({
   locale,
   listingId,
-  initialKey,
   minDate,
   timezone,
 }: {
   locale: string;
   listingId: string;
-  /** Generated once on the server for this render; kept for the life of the form. */
-  initialKey: string;
   minDate: string;
   timezone: string;
 }) {
-  // Held outside the <form>, which remounts after a failed submit, so a retry
-  // reuses the same key.
-  const [idempotencyKey] = useState(initialKey);
+  // Generated in the browser when the form mounts (never in the server
+  // payload, which the router may cache). The state lives outside the <form>,
+  // which remounts after a failed submit, so a retry reuses the same key.
+  // useSyncExternalStore serves "" on the server and during hydration (no
+  // mismatch) and the client key afterwards; submit is disabled until then.
+  const [store] = useState(newKeyStore);
+  const idempotencyKey = useSyncExternalStore(store.subscribe, store.get, () => "");
   const [state, action, pending] = useActionState(createBookingAction, null as FormState);
   const e = state?.echo;
   const fieldError = (name: string) =>
@@ -79,7 +85,7 @@ export function BookingForm({
           {formError}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending} className="self-start">
+      <Button type="submit" disabled={pending || !idempotencyKey} className="self-start">
         {pending ? "Sending..." : "Send request"}
       </Button>
     </form>

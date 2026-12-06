@@ -92,6 +92,20 @@ describe("createBooking", () => {
     expect(await countFor(i.idempotencyKey)).toBe(1);
   });
 
+  it("same key with a different date is refused and leaves the stored booking unchanged", async () => {
+    const i = input();
+    const r1 = await createBooking(db, buyer, i);
+    expect(r1.ok).toBe(true);
+    const r2 = await createBooking(db, buyer, { ...i, preferredDate: "2099-02-20" });
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(r2.error).toMatch(/already used/i);
+    const rows = await db.select().from(bookings).where(eq(bookings.idempotencyKey, i.idempotencyKey));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].preferredDate).toBe("2099-01-15");
+    const r3 = await createBooking(db, buyer, { ...i, preferredTime: "" });
+    expect(r3.ok).toBe(false);
+  });
+
   it("never hands one buyer another buyer's booking for the same key", async () => {
     const i = input();
     const r1 = await createBooking(db, buyer, i);
@@ -177,6 +191,11 @@ describe("transitions", () => {
     const res = await transitionBookingAsVendor(db, vb, id, "confirmed");
     expect(res.ok).toBe(false);
     expect(await statusOf(id)).toBe("pending");
+  });
+
+  it("a malformed booking id returns ok:false instead of throwing", async () => {
+    expect((await transitionBookingAsVendor(db, va, "not-a-uuid", "confirmed")).ok).toBe(false);
+    expect((await cancelBookingAsBuyer(db, buyer, "not-a-uuid")).ok).toBe(false);
   });
 
   it("buyer A cannot cancel buyer B's booking", async () => {
