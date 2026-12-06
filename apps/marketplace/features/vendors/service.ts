@@ -29,6 +29,10 @@ const SLUG_TAKEN = {
   error: "That address is already taken.",
 } as const;
 const NOT_ALLOWED = { ok: false, error: "You are not allowed to do that." } as const;
+const STATUS_LOCKED = {
+  ok: false,
+  error: "Service areas cannot be changed in the current status.",
+} as const;
 const ALREADY_VENDOR = { ok: false, error: "You already have a vendor account." } as const;
 
 /** Postgres unique violation (23505), possibly wrapped by the driver layer. */
@@ -42,9 +46,20 @@ function uniqueViolation(e: unknown): { constraint: string } | null {
   return null;
 }
 
+/** Anything that can insert: a `Db` or a Drizzle transaction. */
+export type AuditWriter = Pick<Db, "insert">;
+
+async function canEditVendor(db: Db, vendorId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ status: vendors.status })
+    .from(vendors)
+    .where(eq(vendors.id, vendorId));
+  return !!row && vendorCan(row.status, "editProfile");
+}
+
 /** Audit rows are written with the transaction of the change they record. */
 export async function writeAudit(
-  tx: Db,
+  tx: AuditWriter,
   e: {
     actorId: string;
     actorEmail: string;
@@ -185,7 +200,7 @@ export async function submitForReview(db: Db, ctx: VendorCtx): Promise<Result> {
       .select({ email: user.email })
       .from(user)
       .where(eq(user.id, ctx.userId));
-    await writeAudit(tx as unknown as Db, {
+    await writeAudit(tx, {
       actorId: ctx.userId,
       actorEmail: actor?.email ?? "",
       action: "vendor.submitted",
@@ -206,6 +221,7 @@ export async function addServiceArea(
   const parsed = serviceAreaSchema.safeParse(input);
   if (!parsed.success) return fromZod(parsed.error);
   const a = parsed.data;
+  if (!(await canEditVendor(db, ctx.vendorId))) return STATUS_LOCKED;
   const [row] = await db
     .insert(serviceAreas)
     .values({
@@ -227,6 +243,7 @@ export async function removeServiceArea(
 ): Promise<Result> {
   if (!hasRole(ctx.role, "manager")) return NOT_ALLOWED;
   if (!z.uuid().safeParse(areaId).success) return { ok: false, error: "Area not found." };
+  if (!(await canEditVendor(db, ctx.vendorId))) return STATUS_LOCKED;
   const removed = await db
     .delete(serviceAreas)
     .where(and(eq(serviceAreas.id, areaId), eq(serviceAreas.vendorId, ctx.vendorId)))

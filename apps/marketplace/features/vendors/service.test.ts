@@ -206,4 +206,24 @@ describe("service areas", () => {
     const rows = await db.select().from(serviceAreas).where(eq(serviceAreas.id, added.data.id));
     expect(rows).toHaveLength(1);
   });
+
+  it("addServiceArea on a suspended vendor is refused", async () => {
+    const { ctx, vendor } = await ctxFor("owner", "suspended");
+    const res = await addServiceArea(db, ctx, { country: "CH", city: "Bern" });
+    expect(res.ok).toBe(false);
+    const rows = await db.select().from(serviceAreas).where(eq(serviceAreas.vendorId, vendor.id));
+    expect(rows).toHaveLength(0);
+  });
+
+  it("removeServiceArea on a suspended vendor is refused", async () => {
+    const { ctx, vendor } = await ctxFor("owner", "approved");
+    const added = await addServiceArea(db, ctx, { country: "CH", city: "Bern" });
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    await db.update(vendors).set({ status: "suspended" }).where(eq(vendors.id, vendor.id));
+    const res = await removeServiceArea(db, ctx, added.data.id);
+    expect(res.ok).toBe(false);
+    const rows = await db.select().from(serviceAreas).where(eq(serviceAreas.vendorId, vendor.id));
+    expect(rows).toHaveLength(1);
+  });
 });
