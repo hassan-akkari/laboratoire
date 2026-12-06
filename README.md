@@ -1,5 +1,11 @@
 # laboratoire
 
+[![CI](https://github.com/hassan-akkari/laboratoire/actions/workflows/ci.yml/badge.svg)](https://github.com/hassan-akkari/laboratoire/actions/workflows/ci.yml)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![pnpm + Turbo](https://img.shields.io/badge/pnpm%20%2B%20Turbo-monorepo-F69220?logo=pnpm&logoColor=white)
+[![Site](https://img.shields.io/badge/live-itshassan.it-2ea44f)](https://itshassan.it)
+
 Personal monorepo (pnpm + Turbo) by Hassan Akkari: a live portfolio, a live full-stack booking product, and a few framework labs that share one UI library.
 
 ## Start here
@@ -90,3 +96,9 @@ pnpm -F @laboratoire/ui build-storybook
 - [`docs/PROJECT_BRAIN.md`](docs/PROJECT_BRAIN.md) — current-state snapshot of apps, deploys and security boundaries.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — why the architecture is the way it is (append-only).
 - [`apps/booking-service/README.md`](apps/booking-service/README.md) — Bookable: setup, environment variables, migrations, screenshots, limits.
+- [`SECURITY.md`](SECURITY.md) — secrets, live surfaces, shared database rule, how to report a vulnerability.
+
+## License
+
+Source is public so the work can be read and reviewed. All rights reserved: no license is granted to reuse
+the code or content.
