@@ -7,19 +7,26 @@ import {
 } from "@laboratoire/auth";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { after } from "next/server";
+import { randomBytes } from "node:crypto";
+import { envValue, resolveAuthSecret } from "./auth-env";
 import { dbReady, getDb } from "./db/client";
 import * as schema from "./db/schema";
 
 const appName = "Marketplace";
 
 // `next build` imports this module with no env. Without DATABASE_URL a mock
-// instance stands in (it fails on first query); the app shows its setup state.
+// instance stands in (it fails on first query) and the secret is not checked
+// (unset, a random per-process value is used, never Better Auth's public
+// default). With DATABASE_URL set, a missing or short BETTER_AUTH_SECRET
+// throws here, so every page and endpoint that uses auth fails instead of
+// running on a public default. Empty variables (`NAME=`) count as unset.
 const db = dbReady ? getDb() : drizzle.mock({ schema });
 
-const mailer = process.env.RESEND_API_KEY
+const resendKey = envValue(process.env.RESEND_API_KEY);
+const mailer = resendKey
   ? createResendMailer({
-      apiKey: process.env.RESEND_API_KEY,
-      from: process.env.EMAIL_FROM ?? `${appName} <onboarding@resend.dev>`,
+      apiKey: resendKey,
+      from: envValue(process.env.EMAIL_FROM) ?? `${appName} <onboarding@resend.dev>`,
       appName,
     })
   : createConsoleMailer();
@@ -27,9 +34,11 @@ const mailer = process.env.RESEND_API_KEY
 export const auth = createAuth({
   db,
   schema,
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3003",
-  secret: process.env.BETTER_AUTH_SECRET ?? "",
-  rpID: process.env.AUTH_RP_ID ?? "localhost",
+  baseURL: envValue(process.env.BETTER_AUTH_URL) ?? "http://localhost:3003",
+  secret: resolveAuthSecret(process.env.BETTER_AUTH_SECRET, dbReady, () =>
+    randomBytes(32).toString("base64"),
+  ),
+  rpID: envValue(process.env.AUTH_RP_ID) ?? "localhost",
   rpName: appName,
   mailer,
   throttle: createDrizzleThrottleStore(db, schema.authThrottle),

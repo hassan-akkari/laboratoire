@@ -12,6 +12,7 @@ import {
   type Listing,
   type Vendor,
 } from "@/lib/db/schema";
+import { describeError } from "@/lib/error-text";
 import { cityKey } from "@/lib/slug";
 
 // Development tool: starter category tree plus three demo vendors. Run from a
@@ -340,8 +341,11 @@ async function main(): Promise<number> {
   const { getDb } = await import("@/lib/db/client");
   try {
     await seed(getDb());
-  } catch {
-    console.error("Seed failed. Check the database settings and that migrations have been applied.");
+  } catch (e) {
+    // The cause (message and Postgres code) without any connection string.
+    console.error(
+      `Seed failed: ${describeError(e)}. Check the database settings and that migrations have been applied.`,
+    );
     return 1;
   }
   console.log("Seed done: starter categories and three demo vendors are in place.");

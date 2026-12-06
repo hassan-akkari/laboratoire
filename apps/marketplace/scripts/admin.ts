@@ -5,6 +5,7 @@ import { writeAudit } from "@/features/vendors/service";
 import type { Result } from "@/lib/authz-core";
 import type { Db } from "@/lib/db/client";
 import { user } from "@/lib/db/schema";
+import { describeError } from "@/lib/error-text";
 
 // The only code that changes `user.role`. Run from a terminal:
 //   tsx --env-file=.env.local scripts/admin.ts grant|revoke <email>
@@ -74,8 +75,11 @@ async function main(argv: string[]): Promise<number> {
   try {
     const db = getDb();
     res = cmd === "grant" ? await grantAdmin(db, email) : await revokeAdmin(db, email);
-  } catch {
-    console.error("Failed: could not complete the change. Check the database settings.");
+  } catch (e) {
+    // The cause (message and Postgres code) without any connection string.
+    console.error(
+      `Failed: could not complete the change: ${describeError(e)}. Check the database settings.`,
+    );
     return 1;
   }
   if (res.ok) {

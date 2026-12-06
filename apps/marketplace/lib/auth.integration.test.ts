@@ -186,6 +186,47 @@ describe("IP rate limit (HTTP only, stored in the database)", () => {
   });
 });
 
+describe("password-reset code endpoints (password login is disabled)", () => {
+  const post = (path: string, body: unknown) =>
+    auth.handler(
+      new Request(`http://localhost:3003/api/auth${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3003",
+          "x-forwarded-for": "203.0.113.50",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it.each([
+    ["/email-otp/request-password-reset", (email: string) => ({ email })],
+    ["/forget-password/email-otp", (email: string) => ({ email })],
+    [
+      "/email-otp/reset-password",
+      (email: string) => ({ email, otp: "00000000", password: "a-new-password-123" }),
+    ],
+  ])("%s answers 404, sends nothing and stores no code", async (path, body) => {
+    // An existing account, so a mounted endpoint would really issue a reset code.
+    const { userId } = await signInWithEmailCode(`reset${path.replace(/\W+/g, "-")}@example.com`);
+    const [{ email }] = await db
+      .select({ email: schema.user.email })
+      .from(schema.user)
+      .where(eq(schema.user.id, userId));
+    sent = [];
+    const verificationRows = async () =>
+      (await db.select().from(schema.verification)).filter((r) => r.identifier.includes(email));
+    const before = await verificationRows();
+
+    const res = await post(path, body(email));
+
+    expect(res.status).toBe(404);
+    expect(sent).toHaveLength(0);
+    expect(await verificationRows()).toEqual(before);
+  });
+});
+
 describe("admin passkey rules", () => {
   async function adminOnEmailCodeSession(email: string) {
     const signedIn = await signInWithEmailCode(email);

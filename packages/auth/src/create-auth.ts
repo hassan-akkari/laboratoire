@@ -40,6 +40,19 @@ const VERIFY_PATHS = new Set([
   "/email-otp/verify-email",
 ]);
 
+/**
+ * Password reset by email code. Password login is off, but the emailOTP plugin
+ * still mounts these; Better Auth answers 404 for a disabled path before any
+ * hook or handler runs (router `onRequest` in 1.7.29). That applies to HTTP
+ * requests only: `auth.api` calls from server code bypass it, which is why the
+ * send cap above still lists the two send endpoints.
+ */
+const DISABLED_PATHS = [
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/reset-password",
+];
+
 const REGISTER_PASSKEY_PATHS = new Set([
   "/passkey/generate-register-options",
   "/passkey/verify-registration",
@@ -58,6 +71,7 @@ export function createAuth(o: CreateAuthOptions) {
       schema: o.schema,
     }),
     emailAndPassword: { enabled: false },
+    disabledPaths: [...DISABLED_PATHS],
     advanced: { database: { generateId: "uuid" } },
     // Per IP + path (HTTP requests only). Default rule: 100 requests per 10 s;
     // the code endpoints get 3 per minute. Custom rules override plugin rules.

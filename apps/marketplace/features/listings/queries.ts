@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import type { Db } from "@/lib/db/client";
 import { categories, listingMedia, listings } from "@/lib/db/schema";
 import type { ListingWithMedia, VendorListingRow } from "./types";
@@ -43,6 +44,9 @@ export async function getVendorListing(
   vendorId: string,
   id: string,
 ): Promise<ListingWithMedia | null> {
+  // The id comes from the URL: anything but a UUID would make Postgres raise
+  // 22P02 (a 500); it simply matches no listing.
+  if (!z.uuid().safeParse(id).success) return null;
   const [row] = await db
     .select({
       listing: listings,

@@ -2,7 +2,26 @@ import { z } from "zod";
 import { LOCALES } from "@/lib/i18n";
 import { isValidSlug } from "@/lib/slug";
 
-const TIMEZONES = new Set(Intl.supportedValuesOf("timeZone"));
+const MAX_TIMEZONE_LENGTH = 64;
+// Letters first, then letters, digits, "_", "+", "-" and "/": IANA names such as
+// "UTC", "Europe/Kyiv" or "Etc/GMT+5", but not bare offsets like "+01:00".
+const TIMEZONE_SHAPE = /^[A-Za-z][A-Za-z0-9_+\-/]*$/;
+
+/**
+ * A time zone the runtime can format dates in. Checked by constructing a
+ * formatter, not by membership in Intl.supportedValuesOf("timeZone"): on
+ * Node 24 that list lacks names browsers suggest ("UTC", "Asia/Kolkata",
+ * "Europe/Kyiv"), which the formatter accepts.
+ */
+export function isValidTimeZone(v: string): boolean {
+  if (v.length === 0 || v.length > MAX_TIMEZONE_LENGTH || !TIMEZONE_SHAPE.test(v)) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: v });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Optional text fields arrive as "" from an untouched form input.
 const optionalText = (max: number) =>
@@ -28,7 +47,8 @@ export const slugSchema = z
 
 export const timezoneSchema = z
   .string()
-  .refine((v) => TIMEZONES.has(v), "Choose a valid time zone.");
+  .trim()
+  .refine(isValidTimeZone, "Choose a valid time zone.");
 
 export const serviceAreaSchema = z.object({
   country: z

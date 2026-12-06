@@ -12,7 +12,7 @@ import {
 } from "@/tests/helpers/fixtures";
 import { createTestDb } from "@/tests/helpers/testDb";
 import { parseMinor } from "./price";
-import { listVendorListings } from "./queries";
+import { getVendorListing, listVendorListings } from "./queries";
 import {
   createListing,
   replaceListingMedia,
@@ -104,6 +104,20 @@ describe("tenant isolation", () => {
     for (const r of [upd, pub, arc, med]) expect(r.ok).toBe(false);
     expect(await row(id)).toEqual(before);
     expect(await mediaRows(id)).toHaveLength(0);
+  });
+});
+
+describe("getVendorListing", () => {
+  it("returns the vendor's own listing and null for another vendor's", async () => {
+    const id = await created(a);
+    expect((await getVendorListing(db, a.vendorId, id))?.listing.id).toBe(id);
+    expect(await getVendorListing(db, b.vendorId, id)).toBeNull();
+  });
+
+  it("returns null for a non-UUID id from the URL instead of a database error", async () => {
+    for (const bad of ["not-a-uuid", "1", "", "' OR 1=1 --", `${crypto.randomUUID()}x`]) {
+      await expect(getVendorListing(db, a.vendorId, bad)).resolves.toBeNull();
+    }
   });
 });
 
