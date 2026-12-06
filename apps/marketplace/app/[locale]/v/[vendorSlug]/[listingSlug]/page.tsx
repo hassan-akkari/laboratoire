@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
+import { buttonVariants } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getPublicListing } from "@/features/listings/public-queries";
 import { dbReady, getDb } from "@/lib/db/client";
 import { formatPrice } from "@/lib/format";
 import { isLocale, localePath } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +58,12 @@ export default async function ListingPage({
           {DELIVERY_LABEL[listing.delivery]}
           {listing.durationMin ? ` · ${listing.durationMin} min` : ""}
         </p>
+        <Link
+          href={localePath(locale, `/v/${listing.vendorSlug}/${listing.slug}/book`)}
+          className={cn(buttonVariants(), "self-start")}
+        >
+          Request a booking
+        </Link>
         {listing.summary ? <p>{listing.summary}</p> : null}
         {listing.description ? <p className="whitespace-pre-line">{listing.description}</p> : null}
         {listing.moreFromVendor.length > 0 ? (

@@ -31,6 +31,9 @@ export default async function VendorHomePage({
       <Link href={localePath(locale, "/vendor/profile")} className="underline">
         Edit profile
       </Link>
+      <Link href={localePath(locale, "/vendor/bookings")} className="underline">
+        Booking requests
+      </Link>
     </main>
   );
 }
