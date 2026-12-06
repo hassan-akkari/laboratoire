@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/lib/db/client";
 import {
+  bookings,
   categories,
   listings,
   user,
@@ -94,4 +95,24 @@ export async function makeListing(
     })
     .returning();
   return listing;
+}
+
+export async function makeBooking(
+  db: Db,
+  { listingId, vendorId, buyerId }: { listingId: string; vendorId: string; buyerId: string },
+) {
+  const [booking] = await db
+    .insert(bookings)
+    .values({
+      listingId,
+      vendorId,
+      buyerId,
+      listingTitle: "Test listing",
+      priceModel: "fixed",
+      priceFromMinor: 5000,
+      preferredDate: "2030-01-15",
+      idempotencyKey: `key-${uniq()}`,
+    })
+    .returning();
+  return booking;
 }

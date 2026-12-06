@@ -36,7 +36,7 @@ const STATUS_LOCKED = {
 const ALREADY_VENDOR = { ok: false, error: "You already have a vendor account." } as const;
 
 /** Postgres unique violation (23505), possibly wrapped by the driver layer. */
-function uniqueViolation(e: unknown): { constraint: string } | null {
+export function uniqueViolation(e: unknown): { constraint: string } | null {
   let cur: unknown = e;
   for (let depth = 0; cur && depth < 4; depth++) {
     const err = cur as { code?: string; constraint?: string; cause?: unknown };
