@@ -26,8 +26,12 @@ export type CaseStudy = {
   repoUrl?: string;
   /** Plain statements about what the public demo does NOT do. */
   limits?: string[];
-  /** When set, the card renders the interactive style-switcher showcase. */
+  /** Overrides labels.limits when there is no public demo (Outlier Lab). */
+  limitsLabel?: string;
+  /** When set, the card renders the interactive frame-switcher showcase. */
   variants?: CaseStudyVariant[];
+  /** Showcase copy when the frames are not Bookable's design variants. */
+  showcase?: { hint: string; frameNoun: string };
 };
 
 export type CaseStudiesContent = {
@@ -68,11 +72,38 @@ const bookableStack = [
   "Zod",
 ];
 
+/**
+ * Outlier Lab: local-only tool (no deploy, private repo), so no live or code
+ * link. The frames are real screens of the app captured in its offline demo
+ * mode (synthetic data, no account balance shown).
+ */
+const outlierImages = [
+  "image/outlier-lab-1.webp",
+  "image/outlier-lab-2.webp",
+  "image/outlier-lab-3.webp",
+  "image/outlier-lab-4.webp",
+];
+
+function outlierVariants(labels: [string, string, string, string]): CaseStudyVariant[] {
+  return labels.map((label, i) => ({ label, image: outlierImages[i] }));
+}
+
+const outlierStack = [
+  "Python",
+  "SQLite",
+  "Next.js 16",
+  "React 19",
+  "Tailwind 4",
+  "shadcn/ui",
+  "Motion",
+  "Recharts",
+];
+
 const it: CaseStudiesContent = {
   sectionLabel: "Progetti e case study",
-  title: "Un prodotto personale e tre case study professionali, separati con chiarezza.",
+  title: "Due progetti personali e tre case study professionali, separati con chiarezza.",
   subtitle:
-    "Bookable è mio end-to-end: online, con il codice. I case study professionali vengono da un prodotto multi-tenant in produzione, anonimizzato, con i numeri e i loro limiti.",
+    "Bookable è mio end-to-end: online, con il codice. Outlier Lab è il progetto su cui lavoro adesso: uno strumento locale, mostrato con schermate reali. I case study professionali vengono da un prodotto multi-tenant in produzione, anonimizzato, con i numeri e i loro limiti.",
   labels: {
     problem: "Problema",
     solution: "Cosa ho fatto",
@@ -115,6 +146,38 @@ const it: CaseStudiesContent = {
       liveUrl: BOOKABLE_LIVE_URL,
       repoUrl: BOOKABLE_REPO_URL,
       variants: bookableVariants,
+    },
+    {
+      id: "outlier-lab",
+      kind: "personal",
+      title: "Outlier Lab — i video TikTok che esplodono, spiegati",
+      context:
+        "Strumento per chi crea contenuti in una nicchia: dato un hashtag, trova i video che hanno fatto molte più views del solito per il loro creator. Progetto personale in sviluppo attivo; gira in locale, non è online.",
+      problem:
+        "Le views assolute premiano gli account grandi e nascondono cosa funziona davvero in una nicchia. E i dati TikTok sono difficili da ottenere senza login, cookie o scraping fragile.",
+      solution: [
+        "Spike prima di costruire: verificato che gli estrattori yt-dlp senza login erano rotti, poi scelta un'API di dati pubblici (ScrapeCreators) dietro un'interfaccia sostituibile",
+        "Pipeline Python senza dipendenze: filtro età 3–30 giorni, mediana delle views degli ultimi 30 video del creator (senza il video in esame), score = views ÷ mediana, cache SQLite di 7 giorni",
+        "Interfaccia Next.js che mostra ogni richiesta API in tempo reale (endpoint, parametri, latenza, crediti), l'imbuto dei filtri e la classifica con i grafici",
+        "Costi e sicurezza sotto controllo: saldo letto gratis, tetto di crediti per ogni giro, chiave API solo lato server, modalità demo offline con dati sintetici",
+      ],
+      stack: outlierStack,
+      result: [
+        "Dato un hashtag, restituisce la classifica degli outlier con CSV, scatter views/mediana e il dettaglio di ogni richiesta",
+        "Modalità demo: la stessa pipeline su un'API finta, zero crediti spesi",
+        "Test offline sulla pipeline e una pagina che genera il brief del progetto da passare a un'altra AI, per revisioni e nuove idee",
+      ],
+      limits: [
+        "Gira solo in locale: niente demo online e codice non pubblico",
+        "Dipende da un'API a pagamento (1 credito per richiesta); la stima dei costi è tarata su pochi giri reali",
+        "La ricerca per hashtag non ordina per data: “recenti” è approssimato dal filtro età",
+        "Le schermate vengono dalla modalità demo, con dati sintetici",
+      ],
+      proves:
+        "So partire da un'idea vaga, verificare con uno spike se è fattibile e arrivare a uno strumento completo, misurato e onesto sui propri limiti.",
+      variants: outlierVariants(["Panoramica", "In diretta", "Risultati", "Richieste API"]),
+      showcase: { hint: "Schermate reali · dati demo", frameNoun: "schermata" },
+      limitsLabel: "Limiti attuali",
     },
     {
       id: "hospitality-ecommerce",
@@ -176,9 +239,9 @@ const it: CaseStudiesContent = {
 
 const en: CaseStudiesContent = {
   sectionLabel: "Projects & case studies",
-  title: "A personal product and three professional case studies, clearly separated.",
+  title: "Two personal projects and three professional case studies, clearly separated.",
   subtitle:
-    "Bookable is mine end to end: live, with source. The professional case studies come from a live multi-tenant product, anonymized, with their numbers and their limits.",
+    "Bookable is mine end to end: live, with source. Outlier Lab is what I am building right now: a local tool, shown with real screens. The professional case studies come from a live multi-tenant product, anonymized, with their numbers and their limits.",
   labels: {
     problem: "Problem",
     solution: "What I did",
@@ -221,6 +284,38 @@ const en: CaseStudiesContent = {
       liveUrl: BOOKABLE_LIVE_URL,
       repoUrl: BOOKABLE_REPO_URL,
       variants: bookableVariants,
+    },
+    {
+      id: "outlier-lab",
+      kind: "personal",
+      title: "Outlier Lab — TikTok videos that break out, explained",
+      context:
+        "A tool for creators working in a niche: given a hashtag, it finds the videos that got far more views than usual for their own creator. Personal project in active development; runs locally, not online.",
+      problem:
+        "Raw view counts reward big accounts and hide what actually works in a niche. And TikTok data is hard to get without logins, cookies or brittle scraping.",
+      solution: [
+        "Spike before building: confirmed the yt-dlp extractors were broken without a login, then picked a public-data API (ScrapeCreators) behind a swappable interface",
+        "Dependency-free Python pipeline: 3–30 day age filter, median views of the creator's last 30 videos (excluding the candidate), score = views ÷ median, 7-day SQLite cache",
+        "Next.js interface showing every API request live (endpoint, parameters, latency, credits), the filter funnel and the ranking with charts",
+        "Cost and safety under control: free balance check, a credit cap per run, API key server-side only, offline demo mode with synthetic data",
+      ],
+      stack: outlierStack,
+      result: [
+        "Given a hashtag, returns the outlier ranking with a CSV, a views/median scatter and the detail of every request",
+        "Demo mode: the same pipeline against a fake API, zero credits spent",
+        "Offline tests on the pipeline, plus a page that generates a project brief to hand to another AI for reviews and new ideas",
+      ],
+      limits: [
+        "Runs locally only: no online demo and the source is not public",
+        "Relies on a paid API (1 credit per request); the cost estimate is calibrated on only a few real runs",
+        "Hashtag search is not sorted by date: “recent” is approximated by the age filter",
+        "The screens come from demo mode, with synthetic data",
+      ],
+      proves:
+        "I can take a vague idea, check with a spike whether it is feasible, and get to a complete tool that is measured and honest about its limits.",
+      variants: outlierVariants(["Overview", "Live run", "Results", "API requests"]),
+      showcase: { hint: "Real screens · demo data", frameNoun: "screen" },
+      limitsLabel: "Current limits",
     },
     {
       id: "hospitality-ecommerce",
@@ -282,9 +377,9 @@ const en: CaseStudiesContent = {
 
 const fr: CaseStudiesContent = {
   sectionLabel: "Projets & case studies",
-  title: "Un produit personnel et trois case studies professionnels, clairement séparés.",
+  title: "Deux projets personnels et trois case studies professionnels, clairement séparés.",
   subtitle:
-    "Bookable est à moi de bout en bout : en ligne, avec le code. Les case studies professionnels viennent d'un produit multi-tenant en production, anonymisé, avec leurs chiffres et leurs limites.",
+    "Bookable est à moi de bout en bout : en ligne, avec le code. Outlier Lab est le projet sur lequel je travaille maintenant : un outil local, montré avec de vrais écrans. Les case studies professionnels viennent d'un produit multi-tenant en production, anonymisé, avec leurs chiffres et leurs limites.",
   labels: {
     problem: "Problème",
     solution: "Ce que j'ai fait",
@@ -327,6 +422,38 @@ const fr: CaseStudiesContent = {
       liveUrl: BOOKABLE_LIVE_URL,
       repoUrl: BOOKABLE_REPO_URL,
       variants: bookableVariants,
+    },
+    {
+      id: "outlier-lab",
+      kind: "personal",
+      title: "Outlier Lab — les vidéos TikTok qui explosent, expliquées",
+      context:
+        "Un outil pour les créateurs d'une niche : à partir d'un hashtag, il trouve les vidéos qui ont fait bien plus de vues que d'habitude pour leur propre créateur. Projet personnel en développement actif ; tourne en local, pas en ligne.",
+      problem:
+        "Les vues brutes favorisent les gros comptes et cachent ce qui marche vraiment dans une niche. Et les données TikTok sont difficiles à obtenir sans login, cookies ou scraping fragile.",
+      solution: [
+        "Spike avant de construire : vérifié que les extracteurs yt-dlp étaient cassés sans login, puis choisi une API de données publiques (ScrapeCreators) derrière une interface remplaçable",
+        "Pipeline Python sans dépendances : filtre d'âge 3–30 jours, médiane des vues des 30 dernières vidéos du créateur (sans la vidéo étudiée), score = vues ÷ médiane, cache SQLite de 7 jours",
+        "Interface Next.js qui montre chaque requête API en direct (endpoint, paramètres, latence, crédits), l'entonnoir des filtres et le classement avec des graphiques",
+        "Coûts et sécurité maîtrisés : solde lu gratuitement, plafond de crédits par analyse, clé API côté serveur uniquement, mode démo hors ligne avec des données synthétiques",
+      ],
+      stack: outlierStack,
+      result: [
+        "À partir d'un hashtag, renvoie le classement des outliers avec un CSV, un nuage vues/médiane et le détail de chaque requête",
+        "Mode démo : le même pipeline sur une fausse API, zéro crédit dépensé",
+        "Des tests hors ligne sur le pipeline, et une page qui génère un brief du projet à donner à une autre IA pour des revues et de nouvelles idées",
+      ],
+      limits: [
+        "Tourne uniquement en local : pas de démo en ligne et le code n'est pas public",
+        "Dépend d'une API payante (1 crédit par requête) ; l'estimation des coûts repose sur peu d'analyses réelles",
+        "La recherche par hashtag n'est pas triée par date : « récent » est approché par le filtre d'âge",
+        "Les écrans viennent du mode démo, avec des données synthétiques",
+      ],
+      proves:
+        "Je sais partir d'une idée floue, vérifier par un spike si elle est faisable et arriver à un outil complet, mesuré et honnête sur ses limites.",
+      variants: outlierVariants(["Aperçu", "En direct", "Résultats", "Requêtes API"]),
+      showcase: { hint: "Écrans réels · données démo", frameNoun: "écran" },
+      limitsLabel: "Limites actuelles",
     },
     {
       id: "hospitality-ecommerce",
@@ -388,9 +515,9 @@ const fr: CaseStudiesContent = {
 
 const de: CaseStudiesContent = {
   sectionLabel: "Projekte & Case Studies",
-  title: "Ein persönliches Produkt und drei berufliche Case Studies, sauber getrennt.",
+  title: "Zwei persönliche Projekte und drei berufliche Case Studies, sauber getrennt.",
   subtitle:
-    "Bookable ist durchgehend meins: live, mit Quellcode. Die beruflichen Case Studies stammen aus einem produktiven mandantenfähigen Produkt, anonymisiert, mit ihren Zahlen und ihren Grenzen.",
+    "Bookable ist durchgehend meins: live, mit Quellcode. Outlier Lab ist das Projekt, an dem ich gerade arbeite: ein lokales Werkzeug, gezeigt mit echten Screens. Die beruflichen Case Studies stammen aus einem produktiven mandantenfähigen Produkt, anonymisiert, mit ihren Zahlen und ihren Grenzen.",
   labels: {
     problem: "Problem",
     solution: "Was ich getan habe",
@@ -433,6 +560,38 @@ const de: CaseStudiesContent = {
       liveUrl: BOOKABLE_LIVE_URL,
       repoUrl: BOOKABLE_REPO_URL,
       variants: bookableVariants,
+    },
+    {
+      id: "outlier-lab",
+      kind: "personal",
+      title: "Outlier Lab — TikTok-Videos, die durchstarten, erklärt",
+      context:
+        "Ein Werkzeug für Creator in einer Nische: Zu einem Hashtag findet es die Videos, die für ihren eigenen Creator weit mehr Views als üblich erreicht haben. Persönliches Projekt in aktiver Entwicklung; läuft lokal, nicht online.",
+      problem:
+        "Reine View-Zahlen bevorzugen grosse Accounts und verdecken, was in einer Nische wirklich funktioniert. Und TikTok-Daten sind ohne Login, Cookies oder fragiles Scraping schwer zu bekommen.",
+      solution: [
+        "Spike vor dem Bauen: geprüft, dass die yt-dlp-Extraktoren ohne Login nicht funktionieren, dann eine API für öffentliche Daten (ScrapeCreators) hinter einer austauschbaren Schnittstelle gewählt",
+        "Python-Pipeline ohne Abhängigkeiten: Altersfilter 3–30 Tage, Median der Views der letzten 30 Videos des Creators (ohne das geprüfte Video), Score = Views ÷ Median, SQLite-Cache für 7 Tage",
+        "Next.js-Oberfläche, die jede API-Anfrage live zeigt (Endpoint, Parameter, Latenz, Credits), dazu den Filtertrichter und das Ranking mit Diagrammen",
+        "Kosten und Sicherheit im Griff: Guthaben kostenlos abgefragt, Credit-Limit pro Lauf, API-Schlüssel nur serverseitig, Offline-Demomodus mit synthetischen Daten",
+      ],
+      stack: outlierStack,
+      result: [
+        "Zu einem Hashtag liefert es das Outlier-Ranking mit CSV, einem Views/Median-Streudiagramm und dem Detail jeder Anfrage",
+        "Demomodus: dieselbe Pipeline gegen eine Fake-API, null Credits verbraucht",
+        "Offline-Tests für die Pipeline und eine Seite, die ein Projekt-Briefing für eine andere KI erzeugt, für Reviews und neue Ideen",
+      ],
+      limits: [
+        "Läuft nur lokal: keine Online-Demo, der Code ist nicht öffentlich",
+        "Hängt von einer kostenpflichtigen API ab (1 Credit pro Anfrage); die Kostenschätzung beruht auf wenigen echten Läufen",
+        "Die Hashtag-Suche ist nicht nach Datum sortiert: «aktuell» wird über den Altersfilter angenähert",
+        "Die Screens stammen aus dem Demomodus, mit synthetischen Daten",
+      ],
+      proves:
+        "Ich kann von einer vagen Idee ausgehen, mit einem Spike prüfen, ob sie machbar ist, und zu einem vollständigen Werkzeug kommen, das gemessen und ehrlich mit seinen Grenzen ist.",
+      variants: outlierVariants(["Übersicht", "Live-Lauf", "Resultate", "API-Anfragen"]),
+      showcase: { hint: "Echte Screens · Demodaten", frameNoun: "Screen" },
+      limitsLabel: "Aktuelle Grenzen",
     },
     {
       id: "hospitality-ecommerce",

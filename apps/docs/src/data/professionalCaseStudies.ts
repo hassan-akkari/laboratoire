@@ -126,7 +126,7 @@ const studiesBySlug: Record<
 
 const labels: Record<Locale, ProfessionalCaseStudyLabels> = {
   en: {
-    groupPersonal: "Personal project",
+    groupPersonal: "Personal projects",
     groupProfessional: "Professional experience",
     groupProfessionalIntro:
       "Three pieces of work on a live multi-tenant product: what I faced, what I decided, what I can show. Company and product are anonymized; every number comes with its limit.",
@@ -156,7 +156,7 @@ const labels: Record<Locale, ProfessionalCaseStudyLabels> = {
     next: "Next",
   },
   it: {
-    groupPersonal: "Progetto personale",
+    groupPersonal: "Progetti personali",
     groupProfessional: "Esperienza professionale",
     groupProfessionalIntro:
       "Tre lavori su un prodotto multi-tenant in produzione: cosa ho affrontato, cosa ho deciso, cosa posso dimostrare. Azienda e prodotto sono anonimizzati; ogni numero arriva con il suo limite.",
@@ -186,7 +186,7 @@ const labels: Record<Locale, ProfessionalCaseStudyLabels> = {
     next: "Successivo",
   },
   fr: {
-    groupPersonal: "Projet personnel",
+    groupPersonal: "Projets personnels",
     groupProfessional: "Expérience professionnelle",
     groupProfessionalIntro:
       "Trois travaux sur un produit multi-tenant en production : ce que j'ai affronté, ce que j'ai décidé, ce que je peux démontrer. Entreprise et produit sont anonymisés ; chaque chiffre vient avec sa limite.",
@@ -216,7 +216,7 @@ const labels: Record<Locale, ProfessionalCaseStudyLabels> = {
     next: "Suivant",
   },
   de: {
-    groupPersonal: "Persönliches Projekt",
+    groupPersonal: "Persönliche Projekte",
     groupProfessional: "Berufliche Erfahrung",
     groupProfessionalIntro:
       "Drei Arbeiten an einem produktiven mandantenfähigen Produkt: was ich vorgefunden habe, was ich entschieden habe, was ich belegen kann. Unternehmen und Produkt sind anonymisiert; jede Zahl kommt mit ihrer Grenze.",

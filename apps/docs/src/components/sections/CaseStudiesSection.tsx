@@ -37,8 +37,8 @@ const LABEL_CLASS = "text-xs uppercase tracking-[0.18em] text-(--app-muted)";
 
 /**
  * Home #case-studies, in three groups so a hiring manager never mistakes one
- * for the other: (1) the personal flagship, mine end to end with demo and
- * source; (2) the three anonymized professional case studies, each linking to
+ * for the other: (1) the personal projects (Bookable first, mine end to end
+ * with demo and source; then Outlier Lab); (2) the three anonymized professional case studies, each linking to
  * its detail page; (3) the remaining professional cards without a deep dive.
  * Heading order is h2 (section) → h3 (group) → h4 (card); the field labels
  * inside a card are plain text, not headings.
@@ -218,6 +218,9 @@ function ProjectCard({
             variants={study.variants}
             resolveSrc={(image) => `/${image.replace(/^\//, "")}`}
             title={study.title}
+            hint={study.showcase?.hint}
+            frameNoun={study.showcase?.frameNoun}
+            idPrefix={study.id}
           />
         </div>
       ) : null}
@@ -267,7 +270,7 @@ function ProjectCard({
 
       {study.limits && study.limits.length > 0 ? (
         <div className="mt-5">
-          <p className={LABEL_CLASS}>{labels.limits}</p>
+          <p className={LABEL_CLASS}>{study.limitsLabel ?? labels.limits}</p>
           <ul className="mt-2 grid gap-2 text-sm text-(--app-muted) md:grid-cols-2">
             {study.limits.map((item) => (
               <li key={item} className="flex gap-2">

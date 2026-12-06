@@ -41,3 +41,25 @@ test.describe("Bookable case study", () => {
     await expect(project.locator(`a[href="${BOOKABLE.live}"]`)).toHaveCount(1);
   });
 });
+
+test.describe("Outlier Lab card", () => {
+  for (const locale of LOCALES) {
+    test(`shows the four-screen showcase and no live or code link (${locale})`, async ({ page }) => {
+      await page.goto(`/${locale}`);
+      const section = page.locator("#case-studies");
+      await section.scrollIntoViewIfNeeded();
+
+      const card = section.locator("article", { hasText: /Outlier Lab/ });
+      await expect(card).toHaveCount(1);
+      await expect(card.locator("a[target='_blank']")).toHaveCount(0);
+
+      const tabs = card.getByRole("group").getByRole("button");
+      await expect(tabs).toHaveCount(4);
+      await tabs.nth(2).click();
+      await expect(tabs.nth(2)).toHaveAttribute("aria-pressed", "true");
+      const shown = card.locator("img[aria-hidden='false']");
+      await expect(shown).toHaveCount(1);
+      await expect(shown).toHaveAttribute("src", /outlier-lab-3/);
+    });
+  }
+});

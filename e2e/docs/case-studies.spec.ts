@@ -24,7 +24,7 @@ test.describe("professional case studies", () => {
       for (const slug of SLUGS) {
         await expect(section.locator(`a[href="/${locale}/case-studies/${slug}"]`)).toHaveCount(1);
       }
-      // Bookable stays the first card, and the only personal one.
+      // Bookable stays the first card; Outlier Lab is the second personal one.
       await expect(section.locator("article").first()).toContainText(/Bookable/);
 
       const response = await page.goto(`/${locale}/case-studies/${SLUGS[1]}`);

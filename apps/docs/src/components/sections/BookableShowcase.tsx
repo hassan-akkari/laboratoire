@@ -11,12 +11,19 @@ type BookableShowcaseProps = {
   /** Already resolved to a root-absolute URL by the parent. */
   resolveSrc: (image: string) => string;
   title: string;
+  /** Badge over the stage. Defaults to Bookable's "Live style switch". */
+  hint?: string;
+  /** What one frame is, for the alt text ("design variant", "screen"). */
+  frameNoun?: string;
+  /** Unique per card: the sliding tab indicator must not jump between showcases. */
+  idPrefix?: string;
 };
 
 const AUTO_CYCLE_MS = 3600;
 
 /**
- * Interactive style-switcher for the Bookable project card. Mirrors the app's
+ * Interactive frame switcher for a personal project card (Bookable's design
+ * variants, Outlier Lab's screens). Mirrors the app's
  * signature feature: one content model, three design systems, switched live.
  * The screenshots are layered and crossfaded (opacity only — no layout shift);
  * auto-cycling pauses as soon as the user hovers, focuses, or picks a variant.
@@ -25,6 +32,9 @@ export default function BookableShowcase({
   variants,
   resolveSrc,
   title,
+  hint = "Live style switch",
+  frameNoun = "design variant",
+  idPrefix = "bookable",
 }: BookableShowcaseProps) {
   const reduceMotion = useReducedMotionSafe();
   const [active, setActive] = useState(0);
@@ -62,7 +72,7 @@ export default function BookableShowcase({
             <motion.img
               key={variant.label}
               src={resolveSrc(variant.image)}
-              alt={`${title} — ${variant.label} design variant`}
+              alt={`${title} — ${variant.label} ${frameNoun}`}
               className="bookable-showcase__frame"
               // Lazy: the showcase sits far below the fold, so ~274 KB of
               // frames must not compete with the hero/LCP on first load. The
@@ -84,14 +94,14 @@ export default function BookableShowcase({
           );
         })}
         <span className="bookable-showcase__hint" aria-hidden="true">
-          Live style switch
+          {hint}
         </span>
       </div>
 
       <div
         className="bookable-showcase__tabs"
         role="group"
-        aria-label={`${title} design variants`}
+        aria-label={`${title}: ${frameNoun}`}
       >
         {variants.map((variant, index) => {
           const isActive = index === active;
@@ -107,7 +117,7 @@ export default function BookableShowcase({
             >
               {isActive && !reduceMotion ? (
                 <motion.span
-                  layoutId="bookable-tab-indicator"
+                  layoutId={`${idPrefix}-tab-indicator`}
                   className="bookable-showcase__tab-bg"
                   transition={{ duration: 0.3, ease: easeOutQuart }}
                 />
