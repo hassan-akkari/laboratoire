@@ -51,7 +51,7 @@ OVH = registrar/DNS only ──▶ Vercel (3 projects: laboratoire, admin, booki
 
 | Capability | Where | Maturity | Reusable? |
 |---|---|---|---|
-| Admin auth (iron-session sealed cookie, bcrypt, ≥32-char secret) | `web-next/lib/adminSession.ts` (+ drifted copy `booking-service/lib/adminSession.ts`) | Production | Pattern yes. **Security-boundary duplication — rule-of-three does NOT apply**: the two copies must be compared, realigned, and test-covered; only then decide whether to share. No new auth package until that comparison is done. |
+| Admin auth (iron-session sealed cookie, bcrypt, ≥32-char secret) | `web-next/lib/adminSession.ts` (+ drifted copy `booking-service/lib/adminSession.ts`) | Production | Pattern yes. **Security-boundary duplication — rule-of-three does NOT apply**: the two copies must be compared, realigned, and test-covered; only then decide whether to share. No new auth package until that comparison is done. **Amended 2026-11-29:** `packages/auth` (`@laboratoire/auth`, Better Auth, passwordless) is a NEW stack built for `apps/marketplace` and shares no code with these copies; they may migrate onto it only after this comparison and after the marketplace has run on it. |
 | Postgres persistence (Drizzle + Neon HTTP, lazy client, migrations) | `web-next/lib/db/*`, `booking-service/lib/db/*` | Production | Pattern proven, per-app schema |
 | Lead capture + inbox | `web-next /api/leads` → `leads` table → `/admin` inbox | Production | Extend, don't duplicate |
 | Webhook HMAC verify (SHA-256, timing-safe) | `web-next/lib/cal/verifySignature.ts` | Production, tested | Yes — template for any webhook |

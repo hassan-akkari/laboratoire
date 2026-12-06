@@ -4,7 +4,7 @@
 
 ## Overview
 
-Pnpm + Turbo monorepo with several frontend apps and one shared UI library. Used as a personal lab and showcase: a portfolio site (`docs`, **Next.js 16 App Router** — migrated from Vite/React Router for SEO), a Redux/MSW reference app (`web-react`), a Next.js booking/checkout MVP (`web-next`), plus `lab` and `booking-service`. UI primitives live in `packages/ui` and are consumed via `@laboratoire/ui`.
+Pnpm + Turbo monorepo with several frontend apps and one shared UI library. Used as a personal lab and showcase: a portfolio site (`docs`, **Next.js 16 App Router** — migrated from Vite/React Router for SEO), a Redux/MSW reference app (`web-react`), a Next.js booking/checkout MVP (`web-next`), plus `lab`, `booking-service` and `marketplace` (a multi-vendor marketplace foundation: Next.js 16, Drizzle, passwordless sign-in; not deployed, see `apps/marketplace/README.md`). UI primitives live in `packages/ui` and are consumed via `@laboratoire/ui`; passwordless auth (email code + passkeys on Better Auth) lives in `packages/auth` and is consumed via `@laboratoire/auth` (source-only, version `0.x`, used by `marketplace` only).
 
 ## Tech Stack (exact installed versions)
 
@@ -68,6 +68,7 @@ pnpm dev               # alias of dev:docs (default — docs only)
 pnpm dev:docs          # apps/docs (Next.js, port 3000 — pinned)
 pnpm dev:react         # apps/web-react (Vite, port 5173+)
 pnpm dev:next          # apps/web-next (Next.js, port 3001 — hard-coded)
+pnpm dev:marketplace   # apps/marketplace (Next.js, port 3003 — hard-coded; needs .env.local, see its README)
 pnpm dev:all           # UI watch + Storybook (6006) + all three apps
 
 # UI library (workspace)
@@ -86,12 +87,19 @@ pnpm build             # turbo run build (respects ^build deps)
 pnpm preview:docs      # next start apps/docs (port 3000; alias start:docs)
 pnpm preview:react     # vite preview web-react/dist
 pnpm start:next        # next start (port 3001)
+pnpm start:marketplace # next start apps/marketplace (port 3003)
+
+# Marketplace database (needs apps/marketplace/.env.local)
+pnpm -F marketplace db:migrate           # apply migrations (never db:push)
+pnpm -F marketplace db:seed              # development seed, refuses when NODE_ENV=production
+pnpm -F marketplace admin:grant <email>  # CLI-only admin grant
+pnpm -F @laboratoire/auth test           # auth package tests
 ```
 
 ## Conventions
 
 - **TypeScript**: `strict: true` everywhere; also `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedSideEffectImports`, `erasableSyntaxOnly`. `verbatimModuleSyntax: true` for web-react/ui; **off** in the Next.js apps (docs, web-next).
-- **ESLint**: flat config at `eslint.config.mjs`. Stack = `@eslint/js` + `typescript-eslint` + `eslint-plugin-react` + `eslint-plugin-react-hooks` + `eslint-plugin-react-refresh` (Vite preset). `react-refresh/only-export-components` is **disabled for the Next.js apps** (`apps/docs`, `apps/web-next`, `apps/booking-service`) — App Router files legitimately co-export metadata/params (see eslint.config.mjs).
+- **ESLint**: flat config at `eslint.config.mjs`. Stack = `@eslint/js` + `typescript-eslint` + `eslint-plugin-react` + `eslint-plugin-react-hooks` + `eslint-plugin-react-refresh` (Vite preset). `react-refresh/only-export-components` is **disabled for the Next.js apps** (`apps/docs`, `apps/web-next`, `apps/booking-service`, `apps/marketplace`) — App Router files legitimately co-export metadata/params (see eslint.config.mjs).
 - **No Prettier, no commitlint, no pre-commit hooks.** Formatting is informal.
 - **Naming**: React components in `apps/*` use `PascalCase.tsx`. `packages/ui/src/components/heroui` uses `App<Name>.tsx` (PascalCase wrappers); `packages/ui/src/components/tw-ui` uses `lowercase.tsx` (utility primitives) — keep the convention if you add files there.
 - **Folder layout**: type-based per app (`components/sections`, `components/layout`, `components/forms`, `components/ui`). Route files live in `src/app` (Next.js apps) or `src/pages` (Vite SPAs); in `apps/docs` the client page bodies live in `components/pages` (a top-level `src/pages` would be picked up as the Next.js Pages Router).
@@ -133,7 +141,7 @@ Portfolio domain (`apps/docs`): nav uses `Chi sono` / `Esperienza` / `Risultati`
 5. **`apps/web-next` and `apps/web-react` have no deploy target.** Vercel (`vercel.json`) only deploys `apps/docs`. These two apps are framework-comparison prototypes for the portfolio — no hosting plan decided yet. Treat them as local sandboxes until linked from `apps/docs`.
 6. **In-memory order store, no persistence.** `apps/web-next/lib/orders.ts` — orders die on restart. The cookie session has no encryption or CSRF protection. **Conscious MVP choice** (see the `MVP-ONLY` guard comments at the top of `orders.ts` and `session.ts`). Do not use for real users.
 7. **SPA fallback artifact.** `apps/web-react` still copies `index.html → 404.html` via a `postbuild` hook (originally for GitHub Pages routing). `apps/docs` no longer does this — Next.js serves a real 404 via `src/app/[locale]/not-found.tsx`.
-8. **Ports in `dev:all`.** docs (Next) is pinned at `3000`, web-next at `3001`, Storybook at `6006`; web-react (Vite) picks `5173+`.
+8. **Ports in `dev:all`.** docs (Next) is pinned at `3000`, web-next at `3001`, Storybook at `6006`; marketplace at `3003`, web-react (Vite) picks `5173+`.
 9. **Windows: NTFS only.** pnpm workspaces use symlinks; exFAT volumes will fail silently during install. Also `.npmrc` sets `child-concurrency=1` (sequential pnpm child tasks) and `node-linker=hoisted` (flat root `node_modules`).
 10. **`pnpm onlyBuiltDependencies`** restricts post-install scripts to `@heroui/shared-utils`, `esbuild`, `msw` (`package.json:42-46`). Adding native-build deps without listing them here will silently skip their build.
 
@@ -141,7 +149,7 @@ Portfolio domain (`apps/docs`): nav uses `Chi sono` / `Esperienza` / `Risultati`
 
 1. Branch off `main`. Naming is informal — recent branches: `dev/adding-motion`, `chore/deploy-topology-cleanup`.
 2. Make changes; run `pnpm check` locally before push.
-3. Push → **Vercel** auto-deploys `apps/docs` (config: `vercel.json`, framework `nextjs`, build `pnpm -F docs build`, output `apps/docs/.next`). Domain `itshassan.it` is registered/DNS-managed on **OVH**, pointed at Vercel. No GitHub Actions workflow runs in this repo today.
+3. Push → **Vercel** auto-deploys `apps/docs` (config: `vercel.json`, framework `nextjs`, build `pnpm -F docs build`, output `apps/docs/.next`). Domain `itshassan.it` is registered/DNS-managed on **OVH**, pointed at Vercel. `.github/workflows/ci.yml` runs a frozen install and `pnpm check` on every push and pull request.
 4. `apps/web-react` and `apps/web-next` have **no deploy pipeline** — they're framework-showcase prototypes. Hosting strategy TBD (subroute, subdomain, separate Vercel project, etc.).
 5. No required secrets at the repo level for the current pipeline. Vercel manages its own credentials in the Vercel dashboard.
 6. No PR templates, no CODEOWNERS, no review automation in repo.

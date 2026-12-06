@@ -55,6 +55,7 @@ export default [
       "apps/docs/**/*.{ts,tsx}",
       "apps/web-next/**/*.{ts,tsx}",
       "apps/booking-service/**/*.{ts,tsx}",
+      "apps/marketplace/**/*.{ts,tsx}",
       "apps/control-centre/**/*.{ts,tsx}",
     ],
     rules: {
@@ -79,9 +80,11 @@ export default [
       "apps/web-react/**/*.{ts,tsx}",
       "apps/web-next/**/*.{ts,tsx}",
       "apps/booking-service/**/*.{ts,tsx}",
+      "apps/marketplace/**/*.{ts,tsx}",
       "apps/control-centre/**/*.{ts,tsx}",
       "apps/lab/**/*.{ts,tsx}",
       "packages/ui/**/*.{ts,tsx}",
+      "packages/auth/**/*.{ts,tsx}",
     ],
     languageOptions: {
       parserOptions: {
@@ -91,10 +94,12 @@ export default [
           "apps/web-react/tsconfig.node.json",
           "apps/web-next/tsconfig.json",
           "apps/booking-service/tsconfig.json",
+          "apps/marketplace/tsconfig.json",
           "apps/control-centre/tsconfig.json",
           "apps/lab/tsconfig.app.json",
           "apps/lab/tsconfig.node.json",
           "packages/ui/tsconfig.json",
+          "packages/auth/tsconfig.json",
         ],
         tsconfigRootDir: __dirname,
       },
