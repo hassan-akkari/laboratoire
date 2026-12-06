@@ -195,4 +195,15 @@ describe("admin queries", () => {
     expect(events.length).toBeLessThanOrEqual(200);
     expect(events[0].entityId).toBe(v.id);
   });
+
+  it("the overview's 10 most recent audit events are the newest ten, newest first", async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const v = await vendorIn("pending_review");
+      await reviewVendor(db, ctx, v.id, "approved");
+      ids.push(v.id);
+    }
+    const recent = await listAuditEvents(db, 10);
+    expect(recent.map((e) => e.entityId)).toEqual(ids.slice(-10).reverse());
+  });
 });

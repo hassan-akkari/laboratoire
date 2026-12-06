@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { SiteHeader } from "@/components/SiteHeader";
 import { getVendorTimezone } from "@/features/bookings/queries";
 import { todayInZone } from "@/features/bookings/schemas";
 import { getPublicListing } from "@/features/listings/public-queries";
@@ -36,7 +35,6 @@ export default async function BookPage({
 
   return (
     <>
-      <SiteHeader locale={locale} />
       <main className="mx-auto flex max-w-xl flex-col gap-6 p-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">Request a booking</h1>

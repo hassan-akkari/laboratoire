@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
-import { SiteHeader } from "@/components/SiteHeader";
 import { getPublicVendor } from "@/features/vendors/public-queries";
 import { dbReady, getDb } from "@/lib/db/client";
 import { isLocale } from "@/lib/i18n";
@@ -20,7 +19,6 @@ export default async function VendorPage({
 
   return (
     <>
-      <SiteHeader locale={locale} />
       <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
         {vendor.coverUrl ? (
           <img

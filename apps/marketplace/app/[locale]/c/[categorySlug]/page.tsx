@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
-import { SiteHeader } from "@/components/SiteHeader";
 import { getCategoryTree } from "@/features/categories/queries";
 import { listPublicListingsByCategory } from "@/features/listings/public-queries";
 import { dbReady, getDb } from "@/lib/db/client";
@@ -38,7 +37,6 @@ export default async function CategoryPage({
 
   return (
     <>
-      <SiteHeader locale={locale} />
       <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
         <h1 className="text-2xl font-semibold">{current?.name ?? categorySlug}</h1>
         {children.length > 0 ? (

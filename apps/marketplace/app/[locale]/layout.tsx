@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { SiteHeader } from "@/components/SiteHeader";
 import { LOCALES, isLocale } from "@/lib/i18n";
 
 export function generateStaticParams() {
@@ -15,5 +16,12 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return children;
+  // The one site header for every page: public pages, sign-in, /sell,
+  // /account, /vendor and /admin. It renders per request (see SiteHeader).
+  return (
+    <>
+      <SiteHeader locale={locale} />
+      {children}
+    </>
+  );
 }

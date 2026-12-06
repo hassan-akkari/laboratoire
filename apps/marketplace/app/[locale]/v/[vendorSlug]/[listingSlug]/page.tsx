@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
 import { buttonVariants } from "@/components/ui/button";
-import { SiteHeader } from "@/components/SiteHeader";
 import { getPublicListing } from "@/features/listings/public-queries";
 import { dbReady, getDb } from "@/lib/db/client";
 import { formatPrice } from "@/lib/format";
@@ -26,7 +25,6 @@ export default async function ListingPage({
 
   return (
     <>
-      <SiteHeader locale={locale} />
       <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
         {listing.media.length > 0 ? (
           <ul className="grid gap-3 sm:grid-cols-2">

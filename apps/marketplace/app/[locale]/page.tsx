@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
-import { SiteHeader } from "@/components/SiteHeader";
 import { getCategoryTree } from "@/features/categories/queries";
 import { listRecentPublicListings } from "@/features/listings/public-queries";
 import { dbReady, getDb } from "@/lib/db/client";
@@ -21,7 +20,6 @@ export default async function HomePage({
   if (!dbReady) {
     return (
       <>
-        <SiteHeader locale={locale} />
         <main className="mx-auto max-w-3xl p-8">
           <h1 className="text-3xl font-semibold">{t(locale, "home.title")}</h1>
           <p className="mt-2 text-muted-foreground">
@@ -40,7 +38,6 @@ export default async function HomePage({
 
   return (
     <>
-      <SiteHeader locale={locale} />
       <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
         <h1 className="text-3xl font-semibold">{t(locale, "home.title")}</h1>
         {tree.length > 0 ? (
