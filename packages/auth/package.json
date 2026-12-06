@@ -1,0 +1,32 @@
+{
+  "name": "@laboratoire/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./schema": "./src/schema.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@better-auth/passkey": "1.7.29",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "^0.45.2",
+    "resend": "^6.39.0"
+  },
+  "devDependencies": {
+    "@better-auth/passkey": "1.7.29",
+    "@types/node": "^24.10.9",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "^0.45.2",
+    "resend": "6.39.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

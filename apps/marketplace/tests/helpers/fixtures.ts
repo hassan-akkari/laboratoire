@@ -3,6 +3,7 @@ import type { Db } from "@/lib/db/client";
 import {
   categories,
   listings,
+  user,
   vendorMembers,
   vendors,
   type Category,
@@ -10,13 +11,29 @@ import {
   type Vendor,
 } from "@/lib/db/schema";
 
-// `makeUser` arrives with the auth task; until then user ids are random uuids.
-
 const uniq = () => randomUUID().slice(0, 8);
 
 type VendorStatus = Vendor["status"];
 type ListingStatus = Listing["status"];
 type Delivery = Listing["delivery"];
+type User = typeof user.$inferSelect;
+
+/** Inserts an auth user (email-verified, as after a first email-code sign-in). */
+export async function makeUser(
+  db: Db,
+  { email, role = "user" }: { email?: string; role?: User["role"] } = {},
+): Promise<User> {
+  const [row] = await db
+    .insert(user)
+    .values({
+      name: "",
+      email: email ?? `user-${uniq()}@example.com`,
+      emailVerified: true,
+      role,
+    })
+    .returning();
+  return row;
+}
 
 /** Inserts a vendor plus its owner membership row. */
 export async function makeVendor(

@@ -19,8 +19,13 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// All ids are uuid. FKs to the auth `user` table are plain uuid columns for now:
-// the `user` table arrives with the auth task, whose migration adds the references.
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
+export { authThrottle } from "@laboratoire/auth/schema";
+
+// All ids are uuid, auth tables included. Users are never hard-deleted in v1,
+// so FKs to `user` are `restrict` (spec §5.3).
 
 export const vendorStatus = pgEnum("vendor_status", [
   "draft",
@@ -91,7 +96,9 @@ export const vendors = pgTable(
     contactPhone: text("contact_phone"),
     websiteUrl: text("website_url"),
     instagramUrl: text("instagram_url"),
-    reviewedBy: uuid("reviewed_by"),
+    reviewedBy: uuid("reviewed_by").references(() => user.id, {
+      onDelete: "restrict",
+    }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNote: text("review_note"),
     ...timestamps,
@@ -110,7 +117,9 @@ export const vendorMembers = pgTable(
     vendorId: uuid("vendor_id")
       .notNull()
       .references(() => vendors.id, { onDelete: "cascade" }),
-    userId: uuid("user_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     role: vendorRole("role").notNull(),
     ...timestamps,
   },
@@ -255,7 +264,9 @@ export const bookings = pgTable(
     vendorId: uuid("vendor_id")
       .notNull()
       .references(() => vendors.id, { onDelete: "restrict" }),
-    buyerId: uuid("buyer_id").notNull(),
+    buyerId: uuid("buyer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     listingTitle: text("listing_title").notNull(),
     priceModel: priceModel("price_model").notNull(),
     priceFromMinor: integer("price_from_minor"),
@@ -291,7 +302,9 @@ export const reviews = pgTable(
     vendorId: uuid("vendor_id")
       .notNull()
       .references(() => vendors.id, { onDelete: "restrict" }),
-    authorId: uuid("author_id").notNull(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     rating: smallint("rating").notNull(),
     body: text("body"),
     status: reviewStatus("status").notNull().default("published"),
@@ -310,7 +323,9 @@ export const auditEvents = pgTable(
   "audit_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    actorId: uuid("actor_id").notNull(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     actorEmail: text("actor_email").notNull(),
     action: text("action").notNull(),
     entityType: text("entity_type").notNull(),

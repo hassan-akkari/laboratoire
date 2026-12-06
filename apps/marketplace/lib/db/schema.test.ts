@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   makeCategory,
   makeListing,
+  makeUser,
   makeVendor,
 } from "@/tests/helpers/fixtures";
 import { createTestDb } from "@/tests/helpers/testDb";
@@ -12,6 +14,8 @@ import {
   listingMedia,
   listings,
   reviews,
+  session,
+  user,
   vendorMembers,
   vendors,
 } from "./schema";
@@ -34,7 +38,7 @@ async function expectConstraint(p: PromiseLike<unknown>, constraint: string) {
 }
 
 async function seedListing() {
-  const vendor = await makeVendor(db, { ownerId: randomUUID() });
+  const vendor = await makeVendor(db, { ownerId: (await makeUser(db)).id });
   const category = await makeCategory(db);
   const listing = await makeListing(db, {
     vendorId: vendor.id,
@@ -45,11 +49,12 @@ async function seedListing() {
 
 const bookingValues = (
   l: { id: string; vendorId: string },
+  buyerId: string,
   over: Partial<typeof bookings.$inferInsert> = {},
 ): typeof bookings.$inferInsert => ({
   listingId: l.id,
   vendorId: l.vendorId,
-  buyerId: randomUUID(),
+  buyerId,
   listingTitle: "Test listing",
   priceModel: "fixed",
   priceFromMinor: 5000,
@@ -66,14 +71,15 @@ describe("database invariants", () => {
   });
 
   it("rejects a second owner for the same vendor", async () => {
-    const vendor = await makeVendor(db, { ownerId: randomUUID() });
+    const vendor = await makeVendor(db, { ownerId: (await makeUser(db)).id });
+    const other = await makeUser(db);
     await expectConstraint(db
         .insert(vendorMembers)
-        .values({ vendorId: vendor.id, userId: randomUUID(), role: "owner" }), "vendor_members_one_owner");
+        .values({ vendorId: vendor.id, userId: other.id, role: "owner" }), "vendor_members_one_owner");
   });
 
   it("rejects a second vendor for the same user", async () => {
-    const ownerId = randomUUID();
+    const ownerId = (await makeUser(db)).id;
     await makeVendor(db, { ownerId });
     await expectConstraint(makeVendor(db, { ownerId }), "vendor_members_one_vendor_per_user");
   });
@@ -135,7 +141,7 @@ describe("database invariants", () => {
 
   it("rejects a second booking with the same buyer + idempotency key", async () => {
     const { listing } = await seedListing();
-    const values = bookingValues(listing);
+    const values = bookingValues(listing, (await makeUser(db)).id);
     await db.insert(bookings).values(values);
     await expectConstraint(db.insert(bookings).values({ ...values }), "bookings_idempotency_uq");
   });
@@ -144,7 +150,7 @@ describe("database invariants", () => {
     const { listing } = await seedListing();
     const [booking] = await db
       .insert(bookings)
-      .values(bookingValues(listing))
+      .values(bookingValues(listing, (await makeUser(db)).id))
       .returning();
     await expectConstraint(db.insert(reviews).values({
         bookingId: booking.id,
@@ -153,5 +159,58 @@ describe("database invariants", () => {
         authorId: booking.buyerId,
         rating: 6,
       }), "reviews_rating_range");
+  });
+});
+
+describe("user references", () => {
+  it("rejects a membership for a user that does not exist", async () => {
+    await expectConstraint(
+      makeVendor(db, { ownerId: randomUUID() }),
+      "vendor_members_user_id_user_id_fk",
+    );
+  });
+
+  it("refuses to delete a user who owns a vendor", async () => {
+    const owner = await makeUser(db);
+    await makeVendor(db, { ownerId: owner.id });
+    await expectConstraint(
+      db.delete(user).where(eq(user.id, owner.id)),
+      "vendor_members_user_id_user_id_fk",
+    );
+  });
+
+  it("refuses to delete a user who has a booking", async () => {
+    const { listing } = await seedListing();
+    const buyer = await makeUser(db);
+    await db.insert(bookings).values(bookingValues(listing, buyer.id));
+    await expectConstraint(
+      db.delete(user).where(eq(user.id, buyer.id)),
+      "bookings_buyer_id_user_id_fk",
+    );
+  });
+
+  it("rejects a role other than user or admin", async () => {
+    await expectConstraint(
+      db.insert(user).values({
+        name: "",
+        email: `root-${randomUUID()}@example.com`,
+        role: "root" as never,
+      }),
+      "user_role_check",
+    );
+  });
+
+  it("rejects a session auth method other than email_otp or passkey", async () => {
+    const u = await makeUser(db);
+    await expectConstraint(
+      db.insert(session).values({
+        userId: u.id,
+        token: randomUUID(),
+        expiresAt: new Date(Date.now() + 60_000),
+        updatedAt: new Date(),
+        authMethod: "password" as never,
+      }),
+      "session_auth_method_check",
+    );
   });
 });

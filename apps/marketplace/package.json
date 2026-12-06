@@ -15,9 +15,13 @@
     "db:studio": "tsx --env-file=.env.local ../../node_modules/drizzle-kit/bin.cjs studio",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "admin:grant": "tsx --env-file=.env.local scripts/admin.ts grant",
-    "admin:revoke": "tsx --env-file=.env.local scripts/admin.ts revoke"
+    "admin:revoke": "tsx --env-file=.env.local scripts/admin.ts revoke",
+    "auth:generate": "auth generate --config lib/auth.ts --output lib/db/auth-schema.ts --yes"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.29",
+    "@laboratoire/auth": "workspace:*",
+    "better-auth": "1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
@@ -28,6 +32,7 @@
     "radix-ui": "^1.6.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "resend": "6.39.0",
     "shadcn": "^4.11.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
@@ -35,12 +40,14 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@better-auth/core": "1.7.29",
     "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^24.10.9",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.10",
     "@types/react-dom": "^19.2.3",
+    "auth": "1.7.29",
     "drizzle-kit": "^0.31.10",
     "tailwindcss": "^4.1.18",
     "tsx": "^4.21.0",

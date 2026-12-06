@@ -13,6 +13,8 @@ const workspaceRoot = fileURLToPath(new URL("../..", import.meta.url)).replace(
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Source-only workspace package (exports point at .ts files).
+  transpilePackages: ["@laboratoire/auth"],
   turbopack: {
     root: workspaceRoot,
   },
