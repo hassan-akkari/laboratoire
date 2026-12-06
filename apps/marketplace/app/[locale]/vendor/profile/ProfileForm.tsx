@@ -9,7 +9,7 @@ import {
   submitForReviewAction,
   updateProfileAction,
 } from "@/features/vendors/actions";
-import type { FormState } from "@/features/vendors/types";
+import { formKey, type FormState } from "@/lib/form-state";
 
 type Profile = {
   displayName: string;
@@ -69,10 +69,23 @@ export function ProfileForm({
     null as FormState,
   );
   const formError = state && !state.ok && !state.field ? state.error : null;
+  // After a failed save, show what was typed instead of the saved profile.
+  const saved: Record<keyof Profile, string> = {
+    displayName: profile.displayName,
+    slug: profile.slug,
+    tagline: profile.tagline ?? "",
+    description: profile.description ?? "",
+    timezone: profile.timezone,
+    contactEmail: profile.contactEmail ?? "",
+    contactPhone: profile.contactPhone ?? "",
+    websiteUrl: profile.websiteUrl ?? "",
+    instagramUrl: profile.instagramUrl ?? "",
+  };
+  const v = { ...saved, ...state?.echo };
 
   return (
     <div className="flex flex-col gap-6">
-      <form action={action} className="flex flex-col gap-5">
+      <form key={formKey(state)} action={action} className="flex flex-col gap-5">
         <input type="hidden" name="locale" value={locale} />
         <fieldset disabled={!canEdit} className="flex flex-col gap-5">
           <Field name="displayName" label="Business name" state={state}>
@@ -82,7 +95,7 @@ export function ProfileForm({
               required
               minLength={2}
               maxLength={80}
-              defaultValue={profile.displayName}
+              defaultValue={v.displayName}
             />
           </Field>
           <Field name="slug" label="Address" state={state}>
@@ -90,12 +103,12 @@ export function ProfileForm({
               id="slug"
               name="slug"
               required
-              defaultValue={profile.slug}
+              defaultValue={v.slug}
               readOnly={!canEditSlug}
             />
           </Field>
           <Field name="tagline" label="Tagline" state={state}>
-            <Input id="tagline" name="tagline" maxLength={140} defaultValue={profile.tagline ?? ""} />
+            <Input id="tagline" name="tagline" maxLength={140} defaultValue={v.tagline} />
           </Field>
           <Field name="description" label="Description" state={state}>
             <Textarea
@@ -103,11 +116,11 @@ export function ProfileForm({
               name="description"
               rows={5}
               maxLength={2000}
-              defaultValue={profile.description ?? ""}
+              defaultValue={v.description}
             />
           </Field>
           <Field name="timezone" label="Time zone" state={state}>
-            <Input id="timezone" name="timezone" required list="timezones" defaultValue={profile.timezone} />
+            <Input id="timezone" name="timezone" required list="timezones" defaultValue={v.timezone} />
             <datalist id="timezones">
               {timezones.map((tz) => (
                 <option key={tz} value={tz} />
@@ -115,16 +128,16 @@ export function ProfileForm({
             </datalist>
           </Field>
           <Field name="contactEmail" label="Contact email" state={state}>
-            <Input id="contactEmail" name="contactEmail" type="email" defaultValue={profile.contactEmail ?? ""} />
+            <Input id="contactEmail" name="contactEmail" type="email" defaultValue={v.contactEmail} />
           </Field>
           <Field name="contactPhone" label="Contact phone" state={state}>
-            <Input id="contactPhone" name="contactPhone" maxLength={40} defaultValue={profile.contactPhone ?? ""} />
+            <Input id="contactPhone" name="contactPhone" maxLength={40} defaultValue={v.contactPhone} />
           </Field>
           <Field name="websiteUrl" label="Website" state={state}>
-            <Input id="websiteUrl" name="websiteUrl" type="url" defaultValue={profile.websiteUrl ?? ""} />
+            <Input id="websiteUrl" name="websiteUrl" type="url" defaultValue={v.websiteUrl} />
           </Field>
           <Field name="instagramUrl" label="Instagram" state={state}>
-            <Input id="instagramUrl" name="instagramUrl" type="url" defaultValue={profile.instagramUrl ?? ""} />
+            <Input id="instagramUrl" name="instagramUrl" type="url" defaultValue={v.instagramUrl} />
           </Field>
         </fieldset>
         {formError ? (

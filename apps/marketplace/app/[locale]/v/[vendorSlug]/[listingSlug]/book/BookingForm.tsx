@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createBookingAction } from "@/features/bookings/actions";
-import { formKey, type ListingFormState as FormState } from "@/features/listings/formState";
+import { formKey, type FormState } from "@/lib/form-state";
 
 function newKeyStore() {
   const key = crypto.randomUUID();

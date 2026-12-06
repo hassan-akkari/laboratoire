@@ -6,7 +6,8 @@ import { vendorCan } from "@/features/vendors/status";
 import { requireVendorMember } from "@/lib/authz";
 import { getDb } from "@/lib/db/client";
 import { isLocale } from "@/lib/i18n";
-import { EMPTY_LISTING, ListingForm } from "../ListingForm";
+import { EMPTY_LISTING } from "@/features/listings/formState";
+import { ListingForm } from "../ListingForm";
 
 export const metadata: Metadata = { title: "New listing" };
 

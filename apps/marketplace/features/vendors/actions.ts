@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, requireVendorMember } from "@/lib/authz";
 import { getDb } from "@/lib/db/client";
+import { nextFormState } from "@/lib/form-state";
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n";
+import { CREATE_VENDOR_FIELDS, PROFILE_FIELDS, SERVICE_AREA_FIELDS } from "./formFields";
 import {
   createVendorSchema,
   fromZod,
@@ -22,6 +24,7 @@ import type { FormState } from "./types";
 
 // Each action: re-check the caller on the server, validate with zod, call the
 // service. Vendor id and user id come from the session context, never the form.
+// A failed save echoes the whitelisted fields back so the form keeps the input.
 
 function text(fd: FormData, key: string): string {
   const v = fd.get(key);
@@ -58,10 +61,10 @@ export async function createVendorAction(
     worksOnSite,
     area: worksOnSite ? areaFields(fd) : undefined,
   });
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return nextFormState(fromZod(parsed.error), fd, CREATE_VENDOR_FIELDS);
 
   const res = await createVendor(getDb(), { userId: session.user.id }, parsed.data);
-  if (!res.ok) return res;
+  if (!res.ok) return nextFormState(res, fd, CREATE_VENDOR_FIELDS);
   revalidatePath("/[locale]/vendor", "layout");
   redirect(localePath(locale, "/vendor"));
 }
@@ -83,11 +86,11 @@ export async function updateProfileAction(
     websiteUrl: text(fd, "websiteUrl"),
     instagramUrl: text(fd, "instagramUrl"),
   });
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return nextFormState(fromZod(parsed.error), fd, PROFILE_FIELDS);
 
   const res = await updateVendorProfile(getDb(), ctx, parsed.data);
   if (res.ok) revalidatePath("/[locale]/vendor", "layout");
-  return res.ok ? { ok: true } : res;
+  return nextFormState(res, fd, PROFILE_FIELDS);
 }
 
 export async function submitForReviewAction(
@@ -106,10 +109,10 @@ export async function addServiceAreaAction(
 ): Promise<FormState> {
   const ctx = await requireVendorMember(localeOf(fd), "manager");
   const parsed = serviceAreaSchema.safeParse(areaFields(fd));
-  if (!parsed.success) return fromZod(parsed.error);
+  if (!parsed.success) return nextFormState(fromZod(parsed.error), fd, SERVICE_AREA_FIELDS);
   const res = await addServiceArea(getDb(), ctx, parsed.data);
   if (res.ok) revalidatePath("/[locale]/vendor/profile", "page");
-  return res.ok ? { ok: true } : res;
+  return nextFormState(res, fd, SERVICE_AREA_FIELDS);
 }
 
 export async function removeServiceAreaAction(

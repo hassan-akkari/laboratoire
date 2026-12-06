@@ -5,11 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { replaceMediaAction } from "@/features/listings/actions";
-import {
-  MEDIA_ROWS as ROWS,
-  formKey,
-  type ListingFormState as FormState,
-} from "@/features/listings/formState";
+import { MEDIA_ROWS as ROWS } from "@/features/listings/formState";
+import { formKey, type FormState } from "@/lib/form-state";
 
 type Item = { url: string; alt: string | null; isCover: boolean };
 

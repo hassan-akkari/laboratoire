@@ -16,7 +16,7 @@ import {
   createCategoryAction,
   updateCategoryAction,
 } from "@/features/categories/actions";
-import type { FormState } from "@/features/categories/types";
+import { formKey, type FormState } from "@/lib/form-state";
 
 export type CategoryDefaults = {
   id: string;
@@ -76,6 +76,15 @@ export function CategoryForm({
   );
   const formError = state && !state.ok && !state.field ? state.error : null;
   const parentChoices = parents.filter((p) => p.id !== category?.id);
+  // After a failed save the dialog shows what was typed, not the stored values.
+  const v = {
+    name: category?.name ?? "",
+    slug: category?.slug ?? "",
+    description: "",
+    icon: category?.icon ?? "",
+    parentId: category?.parentId ?? "",
+    ...state?.echo,
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -88,7 +97,7 @@ export function CategoryForm({
         <DialogHeader>
           <DialogTitle>{category ? "Edit category" : "New category"}</DialogTitle>
         </DialogHeader>
-        <form action={action} className="flex flex-col gap-4">
+        <form key={formKey(state)} action={action} className="flex flex-col gap-4">
           <input type="hidden" name="locale" value={locale} />
           {category ? <input type="hidden" name="id" value={category.id} /> : null}
           <Field name="name" label="Name (en)" state={state}>
@@ -98,23 +107,29 @@ export function CategoryForm({
               required
               minLength={2}
               maxLength={80}
-              defaultValue={category?.name ?? ""}
+              defaultValue={v.name}
             />
           </Field>
           <Field name="slug" label="Slug" state={state}>
-            <Input id="slug" name="slug" required defaultValue={category?.slug ?? ""} />
+            <Input id="slug" name="slug" required defaultValue={v.slug} />
           </Field>
           <Field name="description" label={category ? "Description (empty keeps the current one)" : "Description"} state={state}>
-            <Textarea id="description" name="description" rows={3} maxLength={500} />
+            <Textarea
+              id="description"
+              name="description"
+              rows={3}
+              maxLength={500}
+              defaultValue={v.description}
+            />
           </Field>
           <Field name="icon" label="Icon" state={state}>
-            <Input id="icon" name="icon" maxLength={40} defaultValue={category?.icon ?? ""} />
+            <Input id="icon" name="icon" maxLength={40} defaultValue={v.icon} />
           </Field>
           <Field name="parentId" label="Parent" state={state}>
             <select
               id="parentId"
               name="parentId"
-              defaultValue={category?.parentId ?? ""}
+              defaultValue={v.parentId}
               disabled={lockParent}
               className="h-8 rounded-lg border bg-background px-2.5 text-sm"
             >

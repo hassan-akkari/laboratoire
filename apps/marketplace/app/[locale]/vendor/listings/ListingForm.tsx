@@ -6,35 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createListingAction, updateListingAction } from "@/features/listings/actions";
-import { formKey, type ListingFormState as FormState } from "@/features/listings/formState";
-
-export type ListingFormValues = {
-  title: string;
-  slug: string;
-  summary: string;
-  description: string;
-  categoryId: string;
-  priceModel: string;
-  priceFrom: string;
-  priceTo: string;
-  currency: string;
-  delivery: string;
-  durationMin: string;
-};
-
-export const EMPTY_LISTING: ListingFormValues = {
-  title: "",
-  slug: "",
-  summary: "",
-  description: "",
-  categoryId: "",
-  priceModel: "fixed",
-  priceFrom: "",
-  priceTo: "",
-  currency: "EUR",
-  delivery: "onsite",
-  durationMin: "",
-};
+import type { ListingFormValues } from "@/features/listings/formState";
+import { formKey, type FormState } from "@/lib/form-state";
 
 const SELECT_CLASS =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs disabled:opacity-50";

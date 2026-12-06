@@ -8,7 +8,7 @@ import {
   addServiceAreaAction,
   removeServiceAreaAction,
 } from "@/features/vendors/actions";
-import type { FormState } from "@/features/vendors/types";
+import { formKey, type FormState } from "@/lib/form-state";
 
 type Area = {
   id: string;
@@ -46,6 +46,8 @@ export function ServiceAreas({
   canEdit: boolean;
 }) {
   const [state, action, pending] = useActionState(addServiceAreaAction, null as FormState);
+  // After a failed add, the four inputs start from what was typed.
+  const echo = state?.echo;
 
   return (
     <section className="flex flex-col gap-4">
@@ -66,24 +68,31 @@ export function ServiceAreas({
           ))}
         </ul>
       )}
-      <form action={action} className="grid gap-3 sm:grid-cols-2">
+      <form key={formKey(state)} action={action} className="grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="locale" value={locale} />
         <fieldset disabled={!canEdit} className="contents">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="newCountry">Country (e.g. CH)</Label>
-            <Input id="newCountry" name="areaCountry" maxLength={2} required />
+            <Input id="newCountry" name="areaCountry" maxLength={2} required defaultValue={echo?.areaCountry ?? ""} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="newCity">City</Label>
-            <Input id="newCity" name="areaCity" maxLength={80} required />
+            <Input id="newCity" name="areaCity" maxLength={80} required defaultValue={echo?.areaCity ?? ""} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="newPostal">Postal code (optional)</Label>
-            <Input id="newPostal" name="areaPostalCode" maxLength={20} />
+            <Input id="newPostal" name="areaPostalCode" maxLength={20} defaultValue={echo?.areaPostalCode ?? ""} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="newRadius">Radius in km (optional)</Label>
-            <Input id="newRadius" name="areaRadiusKm" type="number" min={1} max={200} />
+            <Input
+              id="newRadius"
+              name="areaRadiusKm"
+              type="number"
+              min={1}
+              max={200}
+              defaultValue={echo?.areaRadiusKm ?? ""}
+            />
           </div>
         </fieldset>
         {state && !state.ok ? (

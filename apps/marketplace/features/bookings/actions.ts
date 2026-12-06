@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { nextFormState, type ListingFormState } from "@/features/listings/formState";
+import { nextFormState } from "@/lib/form-state";
 import { requireUser, requireVendorMember } from "@/lib/authz";
 import { getDb } from "@/lib/db/client";
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n";
@@ -26,9 +26,9 @@ function localeOf(fd: FormData): Locale {
 }
 
 export async function createBookingAction(
-  _prev: ListingFormState,
+  _prev: FormState,
   fd: FormData,
-): Promise<ListingFormState> {
+): Promise<FormState> {
   const locale = localeOf(fd);
   const session = await requireUser(locale);
   const res = await createBooking(getDb(), { userId: session.user.id }, {

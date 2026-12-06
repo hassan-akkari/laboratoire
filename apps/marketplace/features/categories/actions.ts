@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/authz";
 import { getDb } from "@/lib/db/client";
+import { nextFormState } from "@/lib/form-state";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n";
+import { CATEGORY_FIELDS } from "./formFields";
 import { categorySchema, fromZod } from "./schemas";
 import {
   createCategory,
@@ -42,18 +44,21 @@ function fields(fd: FormData) {
   };
 }
 
+// The create and edit dialogs echo their fields back after a failed save.
 export async function createCategoryAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const ctx = await requirePlatformAdmin(localeOf(fd));
   const parsed = categorySchema.safeParse(fields(fd));
-  if (!parsed.success) return fromZod(parsed.error);
-  return done(await createCategory(getDb(), ctx, parsed.data));
+  if (!parsed.success) return nextFormState(fromZod(parsed.error), fd, CATEGORY_FIELDS);
+  const res = await createCategory(getDb(), ctx, parsed.data);
+  return res.ok ? done(res) : nextFormState(res, fd, CATEGORY_FIELDS);
 }
 
 export async function updateCategoryAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const ctx = await requirePlatformAdmin(localeOf(fd));
   const parsed = categorySchema.safeParse(fields(fd));
-  if (!parsed.success) return fromZod(parsed.error);
-  return done(await updateCategory(getDb(), ctx, text(fd, "id"), parsed.data));
+  if (!parsed.success) return nextFormState(fromZod(parsed.error), fd, CATEGORY_FIELDS);
+  const res = await updateCategory(getDb(), ctx, text(fd, "id"), parsed.data);
+  return res.ok ? done(res) : nextFormState(res, fd, CATEGORY_FIELDS);
 }
 
 export async function setCategoryActiveAction(_prev: FormState, fd: FormData): Promise<FormState> {

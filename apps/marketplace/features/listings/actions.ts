@@ -11,14 +11,8 @@ import {
   setListingStatus,
   updateListing,
 } from "./service";
-import {
-  LISTING_FIELDS,
-  MEDIA_FIELDS,
-  MEDIA_ROWS,
-  nextFormState,
-  type ListingFormState,
-} from "./formState";
-import type { FormState } from "./types";
+import { nextFormState, type FormState } from "@/lib/form-state";
+import { LISTING_FIELDS, MEDIA_FIELDS, MEDIA_ROWS } from "./formState";
 import { VENDOR_STATUS_TARGETS } from "./types";
 
 // Each action re-checks the caller on the server and passes the raw fields to
@@ -52,9 +46,9 @@ function listingFields(fd: FormData) {
 }
 
 export async function createListingAction(
-  _prev: ListingFormState,
+  _prev: FormState,
   fd: FormData,
-): Promise<ListingFormState> {
+): Promise<FormState> {
   const locale = localeOf(fd);
   const ctx = await requireVendorMember(locale, "manager");
   const res = await createListing(getDb(), ctx, listingFields(fd));
@@ -64,9 +58,9 @@ export async function createListingAction(
 }
 
 export async function updateListingAction(
-  _prev: ListingFormState,
+  _prev: FormState,
   fd: FormData,
-): Promise<ListingFormState> {
+): Promise<FormState> {
   const ctx = await requireVendorMember(localeOf(fd), "manager");
   const res = await updateListing(getDb(), ctx, text(fd, "listingId"), listingFields(fd));
   if (!res.ok) return nextFormState(res, fd, LISTING_FIELDS);
@@ -89,9 +83,9 @@ export async function setListingStatusAction(
 }
 
 export async function replaceMediaAction(
-  _prev: ListingFormState,
+  _prev: FormState,
   fd: FormData,
-): Promise<ListingFormState> {
+): Promise<FormState> {
   const ctx = await requireVendorMember(localeOf(fd), "manager");
   const cover = text(fd, "cover");
   const items: { url: string; alt: string; isCover: boolean }[] = [];
