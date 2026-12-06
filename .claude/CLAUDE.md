@@ -149,7 +149,7 @@ Portfolio domain (`apps/docs`): nav uses `Chi sono` / `Esperienza` / `Risultati`
 
 1. Branch off `main`. Naming is informal — recent branches: `dev/adding-motion`, `chore/deploy-topology-cleanup`.
 2. Make changes; run `pnpm check` locally before push.
-3. Push → **Vercel** auto-deploys `apps/docs` (config: `vercel.json`, framework `nextjs`, build `pnpm -F docs build`, output `apps/docs/.next`). Domain `itshassan.it` is registered/DNS-managed on **OVH**, pointed at Vercel. No GitHub Actions workflow runs in this repo today.
+3. Push → **Vercel** auto-deploys `apps/docs` (config: `vercel.json`, framework `nextjs`, build `pnpm -F docs build`, output `apps/docs/.next`). Domain `itshassan.it` is registered/DNS-managed on **OVH**, pointed at Vercel. `.github/workflows/ci.yml` runs a frozen install and `pnpm check` on every push and pull request.
 4. `apps/web-react` and `apps/web-next` have **no deploy pipeline** — they're framework-showcase prototypes. Hosting strategy TBD (subroute, subdomain, separate Vercel project, etc.).
 5. No required secrets at the repo level for the current pipeline. Vercel manages its own credentials in the Vercel dashboard.
 6. No PR templates, no CODEOWNERS, no review automation in repo.
