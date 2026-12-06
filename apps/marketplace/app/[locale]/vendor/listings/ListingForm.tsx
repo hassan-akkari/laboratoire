@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createListingAction, updateListingAction } from "@/features/listings/actions";
-import type { FormState } from "@/features/listings/types";
+import { formKey, type ListingFormState as FormState } from "@/features/listings/formState";
 
 export type ListingFormValues = {
   title: string;
@@ -83,33 +83,35 @@ export function ListingForm({
     null as FormState,
   );
   const formError = state && !state.ok && !state.field ? state.error : null;
+  // After a failed submit, show what was typed instead of the saved values.
+  const v: ListingFormValues = { ...values, ...state?.echo };
   // A category that was switched off since is not in the list; keep it visible.
-  const knownCategory = categories.some((c) => c.id === values.categoryId);
+  const knownCategory = categories.some((c) => c.id === v.categoryId);
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form key={formKey(state)} action={action} className="flex flex-col gap-5">
       <input type="hidden" name="locale" value={locale} />
       {listingId ? <input type="hidden" name="listingId" value={listingId} /> : null}
       <fieldset disabled={!canEdit} className="flex flex-col gap-5">
         <Field name="title" label="Title" state={state}>
-          <Input id="title" name="title" required minLength={3} maxLength={120} defaultValue={values.title} />
+          <Input id="title" name="title" required minLength={3} maxLength={120} defaultValue={v.title} />
         </Field>
         <Field name="slug" label="Address" state={state}>
-          <Input id="slug" name="slug" required defaultValue={values.slug} />
+          <Input id="slug" name="slug" required defaultValue={v.slug} />
         </Field>
         <Field name="categoryId" label="Category" state={state}>
           <select
             id="categoryId"
             name="categoryId"
             required
-            defaultValue={values.categoryId}
+            defaultValue={v.categoryId}
             className={SELECT_CLASS}
           >
             <option value="" disabled>
               Choose a category
             </option>
-            {values.categoryId && !knownCategory ? (
-              <option value={values.categoryId}>Current category (inactive)</option>
+            {v.categoryId && !knownCategory ? (
+              <option value={v.categoryId}>Current category (inactive)</option>
             ) : null}
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -119,13 +121,13 @@ export function ListingForm({
           </select>
         </Field>
         <Field name="summary" label="Summary" state={state}>
-          <Input id="summary" name="summary" maxLength={200} defaultValue={values.summary} />
+          <Input id="summary" name="summary" maxLength={200} defaultValue={v.summary} />
         </Field>
         <Field name="description" label="Description" state={state}>
-          <Textarea id="description" name="description" rows={6} maxLength={5000} defaultValue={values.description} />
+          <Textarea id="description" name="description" rows={6} maxLength={5000} defaultValue={v.description} />
         </Field>
         <Field name="priceModel" label="Pricing" state={state}>
-          <select id="priceModel" name="priceModel" defaultValue={values.priceModel} className={SELECT_CLASS}>
+          <select id="priceModel" name="priceModel" defaultValue={v.priceModel} className={SELECT_CLASS}>
             <option value="fixed">Fixed price</option>
             <option value="from">From a price</option>
             <option value="range">Price range</option>
@@ -134,24 +136,24 @@ export function ListingForm({
         </Field>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <Field name="priceFrom" label="Price (from)" state={state}>
-            <Input id="priceFrom" name="priceFrom" inputMode="decimal" placeholder="45.50" defaultValue={values.priceFrom} />
+            <Input id="priceFrom" name="priceFrom" inputMode="decimal" placeholder="45.50" defaultValue={v.priceFrom} />
           </Field>
           <Field name="priceTo" label="Price (to, ranges only)" state={state}>
-            <Input id="priceTo" name="priceTo" inputMode="decimal" defaultValue={values.priceTo} />
+            <Input id="priceTo" name="priceTo" inputMode="decimal" defaultValue={v.priceTo} />
           </Field>
           <Field name="currency" label="Currency" state={state}>
-            <Input id="currency" name="currency" maxLength={3} defaultValue={values.currency} />
+            <Input id="currency" name="currency" maxLength={3} defaultValue={v.currency} />
           </Field>
         </div>
         <Field name="delivery" label="Where it happens" state={state}>
-          <select id="delivery" name="delivery" defaultValue={values.delivery} className={SELECT_CLASS}>
+          <select id="delivery" name="delivery" defaultValue={v.delivery} className={SELECT_CLASS}>
             <option value="onsite">At the customer</option>
             <option value="remote">Remote</option>
             <option value="both">Both</option>
           </select>
         </Field>
         <Field name="durationMin" label="Duration (minutes)" state={state}>
-          <Input id="durationMin" name="durationMin" inputMode="numeric" defaultValue={values.durationMin} />
+          <Input id="durationMin" name="durationMin" inputMode="numeric" defaultValue={v.durationMin} />
         </Field>
       </fieldset>
       {formError ? (

@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { replaceMediaAction } from "@/features/listings/actions";
-import type { FormState } from "@/features/listings/types";
-
-const ROWS = 12;
+import {
+  MEDIA_ROWS as ROWS,
+  formKey,
+  type ListingFormState as FormState,
+} from "@/features/listings/formState";
 
 type Item = { url: string; alt: string | null; isCover: boolean };
 
@@ -23,13 +25,14 @@ export function MediaEditor({
   canEdit: boolean;
 }) {
   const [state, action, pending] = useActionState(replaceMediaAction, null as FormState);
+  const echo = state?.echo;
   const coverIndex = Math.max(
     0,
     media.findIndex((m) => m.isCover),
   );
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form key={formKey(state)} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="listingId" value={listingId} />
       <p className="text-sm text-muted-foreground">
@@ -49,7 +52,7 @@ export function MediaEditor({
                   type="url"
                   maxLength={2048}
                   placeholder="https://"
-                  defaultValue={item?.url ?? ""}
+                  defaultValue={echo?.[`mediaUrl_${i}`] ?? item?.url ?? ""}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -58,7 +61,7 @@ export function MediaEditor({
                   id={`mediaAlt_${i}`}
                   name={`mediaAlt_${i}`}
                   maxLength={200}
-                  defaultValue={item?.alt ?? ""}
+                  defaultValue={echo?.[`mediaAlt_${i}`] ?? item?.alt ?? ""}
                 />
               </div>
               <label className="flex items-center gap-2 pb-2 text-sm">
@@ -66,7 +69,9 @@ export function MediaEditor({
                   type="radio"
                   name="cover"
                   value={String(i)}
-                  defaultChecked={media.length > 0 && i === coverIndex}
+                  defaultChecked={
+                    echo ? echo.cover === String(i) : media.length > 0 && i === coverIndex
+                  }
                 />
                 Cover
               </label>

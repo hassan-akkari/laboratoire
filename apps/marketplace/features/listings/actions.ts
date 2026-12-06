@@ -11,14 +11,19 @@ import {
   setListingStatus,
   updateListing,
 } from "./service";
+import {
+  LISTING_FIELDS,
+  MEDIA_FIELDS,
+  MEDIA_ROWS,
+  nextFormState,
+  type ListingFormState,
+} from "./formState";
 import type { FormState } from "./types";
 import { VENDOR_STATUS_TARGETS } from "./types";
 
 // Each action re-checks the caller on the server and passes the raw fields to
 // the service, which validates them with zod. The vendor id comes from the
 // session context; the listing id from the form is only used together with it.
-
-const MAX_MEDIA_ROWS = 12;
 
 function text(fd: FormData, key: string): string {
   const v = fd.get(key);
@@ -47,24 +52,24 @@ function listingFields(fd: FormData) {
 }
 
 export async function createListingAction(
-  _prev: FormState,
+  _prev: ListingFormState,
   fd: FormData,
-): Promise<FormState> {
+): Promise<ListingFormState> {
   const locale = localeOf(fd);
   const ctx = await requireVendorMember(locale, "manager");
   const res = await createListing(getDb(), ctx, listingFields(fd));
-  if (!res.ok) return res;
+  if (!res.ok) return nextFormState(res, fd, LISTING_FIELDS);
   revalidatePath("/[locale]/vendor/listings", "page");
   redirect(localePath(locale, `/vendor/listings/${res.data.id}`));
 }
 
 export async function updateListingAction(
-  _prev: FormState,
+  _prev: ListingFormState,
   fd: FormData,
-): Promise<FormState> {
+): Promise<ListingFormState> {
   const ctx = await requireVendorMember(localeOf(fd), "manager");
   const res = await updateListing(getDb(), ctx, text(fd, "listingId"), listingFields(fd));
-  if (!res.ok) return res;
+  if (!res.ok) return nextFormState(res, fd, LISTING_FIELDS);
   revalidatePath("/[locale]/vendor/listings", "layout");
   return { ok: true };
 }
@@ -84,19 +89,19 @@ export async function setListingStatusAction(
 }
 
 export async function replaceMediaAction(
-  _prev: FormState,
+  _prev: ListingFormState,
   fd: FormData,
-): Promise<FormState> {
+): Promise<ListingFormState> {
   const ctx = await requireVendorMember(localeOf(fd), "manager");
   const cover = text(fd, "cover");
   const items: { url: string; alt: string; isCover: boolean }[] = [];
-  for (let i = 0; i < MAX_MEDIA_ROWS; i++) {
+  for (let i = 0; i < MEDIA_ROWS; i++) {
     const url = text(fd, `mediaUrl_${i}`).trim();
     if (!url) continue;
     items.push({ url, alt: text(fd, `mediaAlt_${i}`), isCover: cover === String(i) });
   }
   const res = await replaceListingMedia(getDb(), ctx, text(fd, "listingId"), items);
-  if (!res.ok) return res;
+  if (!res.ok) return nextFormState(res, fd, MEDIA_FIELDS);
   revalidatePath("/[locale]/vendor/listings", "layout");
   return { ok: true };
 }
