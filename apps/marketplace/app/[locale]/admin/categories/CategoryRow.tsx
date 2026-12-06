@@ -1,9 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -48,8 +47,13 @@ export function CategoryRow({
     reorderCategoriesAction,
     null as FormState,
   );
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteState, deleteAction, deletePending] = useActionState(
-    deleteCategoryAction,
+    async (prev: FormState, fd: FormData): Promise<FormState> => {
+      const next = await deleteCategoryAction(prev, fd);
+      if (next?.ok) setDeleteOpen(false);
+      return next;
+    },
     null as FormState,
   );
 
@@ -111,7 +115,7 @@ export function CategoryRow({
           }}
         />
 
-        <AlertDialog>
+        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="sm" disabled={deletePending}>
               Delete
@@ -124,16 +128,21 @@ export function CategoryRow({
                 This cannot be undone. A category with subcategories or listings cannot be deleted.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <form action={deleteAction}>
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="id" value={node.id} />
-                <AlertDialogAction type="submit" variant="destructive">
-                  Delete
-                </AlertDialogAction>
-              </form>
-            </AlertDialogFooter>
+            <form action={deleteAction} className="flex flex-col gap-2">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={node.id} />
+              {deleteState && !deleteState.ok ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {deleteState.error}
+                </p>
+              ) : null}
+              <AlertDialogFooter>
+                <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+                <Button type="submit" variant="destructive" disabled={deletePending}>
+                  {deletePending ? "Deleting..." : "Delete"}
+                </Button>
+              </AlertDialogFooter>
+            </form>
           </AlertDialogContent>
         </AlertDialog>
       </div>

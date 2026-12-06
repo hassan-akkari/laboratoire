@@ -54,17 +54,21 @@ export async function getCategoryTree(
   return roots;
 }
 
-/** Active leaves (a child, or a top-level category without children), labelled "Parent › Child". */
+/**
+ * Active leaves, labelled "Parent › Child". Leaf-ness comes from the full
+ * tree: a parent whose children are all inactive is still a parent.
+ */
 export async function listLeafCategories(
   db: Db,
   locale: Locale,
 ): Promise<{ id: string; label: string }[]> {
-  const tree = await getCategoryTree(db, locale, { activeOnly: true });
+  const tree = await getCategoryTree(db, locale);
   const out: { id: string; label: string }[] = [];
   for (const root of tree) {
+    if (!root.active) continue;
     if (root.children.length === 0) out.push({ id: root.id, label: root.name });
     for (const child of root.children) {
-      out.push({ id: child.id, label: `${root.name} › ${child.name}` });
+      if (child.active) out.push({ id: child.id, label: `${root.name} › ${child.name}` });
     }
   }
   return out;

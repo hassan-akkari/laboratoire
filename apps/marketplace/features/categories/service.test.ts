@@ -211,3 +211,46 @@ describe("categories guards", () => {
     expect(res).toMatchObject({ ok: false, field: "slug" });
   });
 });
+
+describe("categories fix round 1", () => {
+  it("listLeafCategories excludes a parent whose only child is inactive; isLeaf agrees", async () => {
+    const parent = await created({ name: "Lonely parent" });
+    const child = await created({ parentId: parent, name: "Sleeping child" });
+    expect((await setCategoryActive(db, ctx, child, false)).ok).toBe(true);
+    const ids = (await listLeafCategories(db, "en")).map((l) => l.id);
+    expect(ids).not.toContain(parent);
+    expect(ids).not.toContain(child);
+    expect(await isLeaf(db, parent)).toBe(false);
+    expect(await isLeaf(db, child)).toBe(true);
+  });
+
+  async function categoryWithListing(): Promise<string> {
+    const cat = await created();
+    const owner = await makeUser(db);
+    const vendor = await makeVendor(db, { ownerId: owner.id });
+    await makeListing(db, { vendorId: vendor.id, categoryId: cat });
+    return cat;
+  }
+
+  it("refuses a child under a category that has listings", async () => {
+    const parent = await categoryWithListing();
+    const rows = (await db.select().from(categories)).length;
+    const events = await auditCount();
+    const res = await createCategory(db, ctx, input({ parentId: parent }));
+    expect(res).toMatchObject({ ok: false, field: "parentId" });
+    expect((await db.select().from(categories)).length).toBe(rows);
+    expect(await auditCount()).toBe(events);
+  });
+
+  it("refuses moving a category under a category that has listings", async () => {
+    const parent = await categoryWithListing();
+    const slug = `mv-${Math.random().toString(36).slice(2, 7)}`;
+    const id = await created({ slug });
+    const events = await auditCount();
+    const res = await updateCategory(db, ctx, id, input({ slug, parentId: parent }));
+    expect(res).toMatchObject({ ok: false, field: "parentId" });
+    const [row] = await db.select().from(categories).where(eq(categories.id, id));
+    expect(row.parentId).toBeNull();
+    expect(await auditCount()).toBe(events);
+  });
+});

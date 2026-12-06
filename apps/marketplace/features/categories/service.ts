@@ -67,6 +67,17 @@ async function checkParent(
     .where(eq(categories.id, parentId));
   if (!parent) return { ok: false, field: "parentId", error: "Parent category not found." };
   if (parent.parentId !== null) return TOO_DEEP;
+  const [used] = await tx
+    .select({ n: count() })
+    .from(listings)
+    .where(eq(listings.categoryId, parentId));
+  if (used.n > 0) {
+    return {
+      ok: false,
+      field: "parentId",
+      error: "Listings use that category, so it cannot have subcategories.",
+    };
+  }
   if (selfId) {
     const [kids] = await tx
       .select({ n: count() })
