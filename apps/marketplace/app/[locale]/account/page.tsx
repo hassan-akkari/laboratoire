@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { listPasskeys } from "@/features/account/queries";
-import { auth } from "@/lib/auth";
+import { requireUser } from "@/lib/authz";
 import { getDb } from "@/lib/db/client";
 import { isLocale, localePath } from "@/lib/i18n";
 import { PasskeyList } from "./PasskeyList";
@@ -17,12 +16,7 @@ export default async function AccountPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  // Interim session check; the shared guards (lib/authz.ts) replace it in the authorization task.
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) {
-    const self = localePath(locale, "/account");
-    redirect(`${localePath(locale, "/sign-in")}?next=${encodeURIComponent(self)}`);
-  }
+  const session = await requireUser(locale);
 
   const passkeys = await listPasskeys(getDb(), session.user.id);
   const isAdmin = session.user.role === "admin";
