@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/lib/db/client";
+import { cityKey } from "@/lib/slug";
 import {
   bookings,
   categories,
+  listingMedia,
   listings,
+  serviceAreas,
   user,
   vendorMembers,
   vendors,
@@ -115,4 +118,33 @@ export async function makeBooking(
     })
     .returning();
   return booking;
+}
+
+/** Inserts a service area; `cityKey` is derived the way the service does it. */
+export async function makeServiceArea(
+  db: Db,
+  { vendorId, country = "CH", city }: { vendorId: string; country?: string; city: string },
+) {
+  const [area] = await db
+    .insert(serviceAreas)
+    .values({ vendorId, country, city, cityKey: cityKey(city) })
+    .returning();
+  return area;
+}
+
+export async function makeMedia(
+  db: Db,
+  {
+    listingId,
+    url,
+    alt = null,
+    isCover = false,
+    sortOrder = 0,
+  }: { listingId: string; url: string; alt?: string | null; isCover?: boolean; sortOrder?: number },
+) {
+  const [m] = await db
+    .insert(listingMedia)
+    .values({ listingId, url, alt, isCover, sortOrder })
+    .returning();
+  return m;
 }
