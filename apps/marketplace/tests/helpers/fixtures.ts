@@ -6,6 +6,7 @@ import {
   categories,
   listingMedia,
   listings,
+  passkey,
   serviceAreas,
   user,
   vendorMembers,
@@ -147,4 +148,22 @@ export async function makeMedia(
     .values({ listingId, url, alt, isCover, sortOrder })
     .returning();
   return m;
+}
+
+/** Inserts a passkey row for a user (key material is a dummy value). */
+export async function makePasskey(db: Db, { userId }: { userId: string }) {
+  const [row] = await db
+    .insert(passkey)
+    .values({
+      userId,
+      name: "test key",
+      publicKey: `pk-${uniq()}`,
+      credentialID: `cred-${uniq()}`,
+      counter: 0,
+      deviceType: "singleDevice",
+      backedUp: false,
+      createdAt: new Date(),
+    })
+    .returning();
+  return row;
 }

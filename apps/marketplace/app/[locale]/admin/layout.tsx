@@ -21,6 +21,10 @@ export default async function AdminLayout({
       <nav className="flex gap-4 border-b pb-3 text-sm">
         <Link href={localePath(locale, "/admin")}>Overview</Link>
         <Link href={localePath(locale, "/admin/categories")}>Categories</Link>
+        <Link href={localePath(locale, "/admin/vendors")}>Vendors</Link>
+        <Link href={localePath(locale, "/admin/listings")}>Listings</Link>
+        <Link href={localePath(locale, "/admin/users")}>Users</Link>
+        <Link href={localePath(locale, "/admin/audit")}>Audit</Link>
       </nav>
       {children}
     </div>
